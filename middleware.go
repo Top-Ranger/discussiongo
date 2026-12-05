@@ -91,6 +91,20 @@ func authMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+// requireReadAccess allows anonymous access only if the forum is configured to be readable
+// without registration (config.CanReadWithoutRegister). Otherwise anonymous users are
+// redirected to the login page.
+func requireReadAccess(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		loggedIn, _ := authFromContext(r.Context())
+		if !config.CanReadWithoutRegister && !loggedIn {
+			http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
+			return
+		}
+		next.ServeHTTP(rw, r)
+	})
+}
+
 // requireLogin only lets authenticated users through, others are redirected to the login page.
 func requireLogin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {

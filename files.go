@@ -31,7 +31,7 @@ import (
 
 func init() {
 	router.Handle("/postFile.html", requireLogin(http.HandlerFunc(saveFileHandleFunc)))
-	router.HandleFunc("/getFile.html", getFileHandleFunc)
+	router.Handle("/getFile.html", requireReadAccess(http.HandlerFunc(getFileHandleFunc)))
 	router.Handle("/deleteFile.html", requireLogin(http.HandlerFunc(deleteFileHandleFunc)))
 }
 
@@ -139,11 +139,6 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func getFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	loggedIn, user := authFromContext(r.Context())
-
-	if !config.CanReadWithoutRegister && !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
 
 	if loggedIn {
 		var err error

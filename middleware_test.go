@@ -152,6 +152,40 @@ func TestRequireAdmin(t *testing.T) {
 	}
 }
 
+func TestRequireReadAccess(t *testing.T) {
+	oldCanReadWithoutRegister := config.CanReadWithoutRegister
+	defer func() { config.CanReadWithoutRegister = oldCanReadWithoutRegister }()
+
+	h := requireReadAccess(okHandler())
+
+	// Private forum (CanReadWithoutRegister=false): anonymous is redirected
+	config.CanReadWithoutRegister = false
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "/login.html" {
+		t.Errorf("private forum, anonymous: expected redirect to /login.html, got %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+
+	// Private forum, logged in: passes through
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	req = req.WithContext(contextWithAuth(req.Context(), true, "alice"))
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("private forum, logged in: expected 200, got %d", rec.Code)
+	}
+
+	// Public forum (CanReadWithoutRegister=true): anonymous passes through
+	config.CanReadWithoutRegister = true
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("public forum, anonymous: expected 200, got %d", rec.Code)
+	}
+}
+
 func TestRecoveryMiddleware(t *testing.T) {
 	h := recoveryMiddleware(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		panic("boom")

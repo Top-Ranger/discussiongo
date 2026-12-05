@@ -115,7 +115,7 @@ func init() {
 		panic(err)
 	}
 
-	router.HandleFunc("/topic.html", postHandleFunc)
+	router.Handle("/topic.html", requireReadAccess(http.HandlerFunc(postHandleFunc)))
 	router.Handle("/newPost.html", requireLogin(http.HandlerFunc(newPostHandleFunc)))
 	router.Handle("/deletePost.html", requireLogin(http.HandlerFunc(deletePostHandleFunc)))
 	router.Handle("/getFormattedPost/", requireLogin(http.HandlerFunc(getFormattedPostHandleFunc)))
@@ -133,11 +133,6 @@ func formatPost(s string) template.HTML {
 
 func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	loggedIn, user := authFromContext(r.Context())
-
-	if !config.CanReadWithoutRegister && !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
 
 	isAdmin := false
 	if loggedIn {

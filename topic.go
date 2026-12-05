@@ -69,7 +69,7 @@ func init() {
 		panic(err)
 	}
 
-	router.HandleFunc("/", topicHandleFunc)
+	router.Handle("/", requireReadAccess(http.HandlerFunc(topicHandleFunc)))
 	router.Handle("/newTopic.html", requireLogin(http.HandlerFunc(newTopicHandleFunc)))
 	router.Handle("/deleteTopic.html", requireAdmin(http.HandlerFunc(deleteTopicHandleFunc)))
 	router.Handle("/closeTopic.html", requireLogin(http.HandlerFunc(closeTopicHandleFunc)))
@@ -79,11 +79,6 @@ func init() {
 
 func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	loggedIn, user := authFromContext(r.Context())
-
-	if !config.CanReadWithoutRegister && !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
 
 	isAdmin := false
 	if loggedIn {
