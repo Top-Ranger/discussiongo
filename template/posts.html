@@ -93,6 +93,11 @@
     {{if $e.File}}
     <div {{if even $i}}class="even flex-item" {{else}}class="odd flex-item"{{end}} id="file{{$e.File.ID}}">
       {{if $e.File.New}}<p><strong>({{$.Translation.New}})</strong></p>{{end}}
+      {{if eq $e.File.Kind "image"}}
+      <p><a href="{{$.ServerPath}}/getFile.html?id={{$e.File.ID}}" target="_blank"><img class="file-preview-image" src="{{$.ServerPath}}/getFile.html?id={{$e.File.ID}}" alt="{{$e.File.Name}}" loading="lazy"></a></p>
+      {{else if eq $e.File.Kind "pdf"}}
+      <p><iframe class="file-preview-pdf" src="{{$.ServerPath}}/pdfviewer.html?id={{$e.File.ID}}" title="{{$e.File.Name}}" loading="lazy"></iframe></p>
+      {{end}}
       <a href="{{$.ServerPath}}/getFile.html?id={{$e.File.ID}}" target="_blank">{{$e.File.Name}}</a>
       <p class="metadata">{{$.Translation.Size}}: {{$e.File.Size}}</p>
       <p class="metadata">{{$.Translation.CreatedAt}}: {{$e.File.Date}}</p>
