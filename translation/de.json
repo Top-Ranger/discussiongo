@@ -94,6 +94,7 @@
     "Files": "Dateien",
     "FileTooLarge": "Datei zu groß",
     "Size": "Größe",
+    "PDFPreviewPageLimit": "Die Vorschau ist auf die ersten {pages} Seiten begrenzt.",
     "RenameTopic": "Thema umbenennen",
     "Event": "Event",
     "DeleteEvent": "Event löschen",

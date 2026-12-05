@@ -122,6 +122,7 @@ type Translation struct {
 	Files                          string
 	FileTooLarge                   string
 	Size                           string
+	PDFPreviewPageLimit            string
 	RenameTopic                    string
 	Event                          string
 	DeleteEvent                    string

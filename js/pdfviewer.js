@@ -64,6 +64,11 @@ async function renderPDF() {
   }
 
   const pageCount = Math.min(pdf.numPages, maxPages);
+  if (pdf.numPages > maxPages) {
+    const limitBox = document.getElementById("pdf-page-limit");
+    limitBox.textContent = limitBox.textContent.replace("{pages}", String(maxPages));
+    limitBox.removeAttribute("hidden");
+  }
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
     try {
       const page = await pdf.getPage(pageNumber);

@@ -26,7 +26,8 @@ import (
 )
 
 type templatePDFViewerData struct {
-	ServerPath string
+	ServerPath       string
+	PageLimitMessage string
 }
 
 var (
@@ -73,7 +74,8 @@ func pdfViewerHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	rw.Header().Set("X-Content-Type-Options", "nosniff")
 
 	err = pdfViewerTemplate.ExecuteTemplate(rw, "pdfviewer.html", templatePDFViewerData{
-		ServerPath: config.ServerPath,
+		ServerPath:       config.ServerPath,
+		PageLimitMessage: GetDefaultTranslation().PDFPreviewPageLimit,
 	})
 	if err != nil {
 		log.Println("Error executing pdfviewer template:", err)
