@@ -23,7 +23,10 @@ html, body {
     display: block;
 }
 
+#pdf-page-limit,
 #pdf-error {
     color: #ffffff;
     padding: 1rem;
+    margin: 0;
+    text-align: center;
 }
