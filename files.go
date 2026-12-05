@@ -21,18 +21,16 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/database"
 	"github.com/Top-Ranger/discussiongo/events"
 	"github.com/Top-Ranger/discussiongo/files"
 )
 
 func init() {
-	router.Handle("/postFile.html", requireLogin(http.HandlerFunc(saveFileHandleFunc)))
+	router.Handle("/postFile.html", requireLogin(requireCSRFToken(http.HandlerFunc(saveFileHandleFunc))))
 	router.Handle("/getFile.html", requireReadAccess(http.HandlerFunc(getFileHandleFunc)))
-	router.Handle("/deleteFile.html", requireLogin(http.HandlerFunc(deleteFileHandleFunc)))
+	router.Handle("/deleteFile.html", requireLogin(requireCSRFToken(http.HandlerFunc(deleteFileHandleFunc))))
 }
 
 func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -56,14 +54,6 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		rw.WriteHeader(http.StatusBadRequest)
 		rw.Write([]byte(err.Error()))
-		return
-	}
-
-	token := r.Form.Get("token")
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
 		return
 	}
 
@@ -184,18 +174,6 @@ func deleteFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	id := q.Get("id")
 	if id == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
 		return
 	}

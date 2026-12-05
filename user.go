@@ -23,7 +23,6 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/accesstimes"
 	"github.com/Top-Ranger/discussiongo/authtoken"
 	"github.com/Top-Ranger/discussiongo/database"
@@ -62,12 +61,12 @@ func init() {
 	}
 
 	router.Handle("/user.html", requireLogin(http.HandlerFunc(userHandleFunc)))
-	router.Handle("/password.html", requireLogin(http.HandlerFunc(userChangePasswordHandleFunc)))
-	router.Handle("/comment.html", requireLogin(http.HandlerFunc(userChangeCommentHandleFunc)))
-	router.Handle("/newInvitation.html", requireLogin(http.HandlerFunc(userAddInvitationHandleFunc)))
-	router.Handle("/deleteInvitation.html", requireLogin(http.HandlerFunc(userDeleteInvitationHandleFunc)))
-	router.Handle("/deleteUser.html", requireLogin(http.HandlerFunc(userDeleteUserHandleFunc)))
-	router.Handle("/markRead.html", requireLogin(http.HandlerFunc(userMarkReadHandleFunc)))
+	router.Handle("/password.html", requireLogin(requireCSRFToken(http.HandlerFunc(userChangePasswordHandleFunc))))
+	router.Handle("/comment.html", requireLogin(requireCSRFToken(http.HandlerFunc(userChangeCommentHandleFunc))))
+	router.Handle("/newInvitation.html", requireLogin(requireCSRFToken(http.HandlerFunc(userAddInvitationHandleFunc))))
+	router.Handle("/deleteInvitation.html", requireLogin(requireCSRFToken(http.HandlerFunc(userDeleteInvitationHandleFunc))))
+	router.Handle("/deleteUser.html", requireLogin(requireCSRFToken(http.HandlerFunc(userDeleteUserHandleFunc))))
+	router.Handle("/markRead.html", requireLogin(requireCSRFToken(http.HandlerFunc(userMarkReadHandleFunc))))
 }
 
 func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -87,7 +86,7 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := data.GetStringsTimed(time.Now(), fmt.Sprintf("%s;Token", user))
+	token, err := newCSRFToken(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
 		rw.Write([]byte(err.Error()))
@@ -118,7 +117,6 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func userChangeCommentHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
@@ -129,20 +127,6 @@ func userChangeCommentHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.Form
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	comment := q.Get("comment") // Empty comment is allowed
 
 	err = database.SetComment(user, comment)
@@ -161,27 +145,12 @@ func userChangeCommentHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func userAddInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
 		rw.Write([]byte(err.Error()))
-		return
-	}
-
-	q := r.Form
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
 		return
 	}
 
@@ -211,20 +180,6 @@ func userDeleteInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	id := q.Get("id")
 	if id == "" {
 		rw.WriteHeader(http.StatusInternalServerError)
@@ -278,19 +233,6 @@ func userChangePasswordHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.Form
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	old := q.Get("old")
 	if old == "" {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -337,20 +279,6 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	name := q.Get("user")
 	if name != user {
 		rw.WriteHeader(http.StatusUnauthorized)

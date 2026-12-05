@@ -24,7 +24,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/authtoken"
 	"github.com/Top-Ranger/discussiongo/database"
 )
@@ -53,7 +52,7 @@ func init() {
 
 	router.HandleFunc("/login.html", loginPageHandleFunc)
 	router.HandleFunc("/login/", loginHandleFunc)
-	router.HandleFunc("/logout/", logoutHandleFunc)
+	router.Handle("/logout/", requireCSRFToken(http.HandlerFunc(logoutHandleFunc)))
 }
 
 // SetCookies adds authentification cookies for a given user to the connection represented by a http.ResponseWriter.
@@ -169,7 +168,7 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		rw.Write([]byte(t.TokenInvalid))
 		return
 	}
-	valid := data.VerifyStringsTimed(token, "SYSTEM:UserLogin", time.Now(), authentificationDuration)
+	valid := verifyCSRFToken(csrfLoginPrincipal, token)
 	if !valid {
 		rw.WriteHeader(http.StatusForbidden)
 		rw.Write([]byte(t.TokenInvalid))
@@ -221,8 +220,7 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func logoutHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	t := GetDefaultTranslation()
-	ok, user := authFromContext(r.Context())
+	ok, _ := authFromContext(r.Context())
 	if !ok {
 		rw.WriteHeader(http.StatusForbidden)
 		return
@@ -232,19 +230,6 @@ func logoutHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
 		rw.Write([]byte(err.Error()))
-		return
-	}
-
-	token := r.Form.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusForbidden)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusForbidden)
-		rw.Write([]byte(t.TokenInvalid))
 		return
 	}
 
@@ -258,7 +243,7 @@ func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	l := loginLogoutData{LoggedIn: ok, Username: user, RegisterPossible: config.CanRegister, ServerPath: config.ServerPath, ForumName: config.ForumName, Translation: GetDefaultTranslation()}
 
 	if l.LoggedIn {
-		token, err := data.GetStringsTimed(time.Now(), fmt.Sprintf("%s;Token", user))
+		token, err := newCSRFToken(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
 			rw.Write([]byte(err.Error()))
@@ -266,7 +251,7 @@ func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		}
 		l.Token = token
 	} else {
-		token, err := data.GetStringsTimed(time.Now(), "SYSTEM:UserLogin")
+		token, err := newCSRFToken(csrfLoginPrincipal)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
 			rw.Write([]byte(err.Error()))

@@ -136,6 +136,39 @@ func requireReadAccess(next http.Handler) http.Handler {
 	})
 }
 
+// requireCSRFToken verifies the CSRF token of state changing requests against the logged in user.
+// The token is read from the "token" form field (POST body or URL query). Requests without a valid,
+// unexpired token for the current user are rejected with 403.
+func requireCSRFToken(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		loggedIn, user := authFromContext(r.Context())
+		if !loggedIn {
+			http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
+			return
+		}
+
+		var err error
+		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+			err = r.ParseMultipartForm(int64(config.FileMaxMB) * 1000000)
+		} else {
+			err = r.ParseForm()
+		}
+		if err != nil {
+			rw.WriteHeader(http.StatusBadRequest)
+			rw.Write([]byte(err.Error()))
+			return
+		}
+
+		if !verifyCSRFToken(user, r.Form.Get("token")) {
+			t := GetDefaultTranslation()
+			rw.WriteHeader(http.StatusForbidden)
+			rw.Write([]byte(t.TokenInvalid))
+			return
+		}
+		next.ServeHTTP(rw, r)
+	})
+}
+
 // requireLogin only lets authenticated users through, others are redirected to the login page.
 func requireLogin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {

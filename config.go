@@ -49,10 +49,12 @@ type configData struct {
 	EveryoneCanCloseAndOpenTopics bool
 	DatabaseConfig                string
 	InsecureAllowCookiesOverHTTP  bool
+	CSRFTokenMinutes              int
 }
 
 var config = configData{}
 var authentificationDuration = 0 * time.Minute
+var csrfTokenDuration = 60 * time.Minute
 
 func init() {
 	c, err := loadConfig("./config.json")
@@ -61,6 +63,9 @@ func init() {
 	}
 	config = c
 	authentificationDuration = time.Duration(c.CookieMinutes) * time.Minute
+	if c.CSRFTokenMinutes > 0 {
+		csrfTokenDuration = time.Duration(c.CSRFTokenMinutes) * time.Minute
+	}
 }
 
 func loadConfig(path string) (configData, error) {
