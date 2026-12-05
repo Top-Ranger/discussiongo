@@ -69,20 +69,16 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/", topicHandleFunc)
-	http.HandleFunc("/newTopic.html", newTopicHandleFunc)
-	http.HandleFunc("/deleteTopic.html", deleteTopicHandleFunc)
-	http.HandleFunc("/closeTopic.html", closeTopicHandleFunc)
-	http.HandleFunc("/pinTopic.html", pinTopicHandleFunc)
-	http.HandleFunc("/renameTopic.html", renameTopicHandleFunc)
+	router.Handle("/", requireReadAccess(http.HandlerFunc(topicHandleFunc)))
+	router.Handle("/newTopic.html", requireLogin(http.HandlerFunc(newTopicHandleFunc)))
+	router.Handle("/deleteTopic.html", requireAdmin(http.HandlerFunc(deleteTopicHandleFunc)))
+	router.Handle("/closeTopic.html", requireLogin(http.HandlerFunc(closeTopicHandleFunc)))
+	router.Handle("/pinTopic.html", requireAdmin(http.HandlerFunc(pinTopicHandleFunc)))
+	router.Handle("/renameTopic.html", requireLogin(http.HandlerFunc(renameTopicHandleFunc)))
 }
 
 func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !config.CanReadWithoutRegister && !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-	}
+	loggedIn, user := authFromContext(r.Context())
 
 	isAdmin := false
 	if loggedIn {
@@ -171,8 +167,6 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = topicTemplate.ExecuteTemplate(rw, "topics.html", td)
 	if err != nil {
 		log.Println("Error executing topic template:", err)
@@ -180,12 +174,7 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func newTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
@@ -229,23 +218,7 @@ func newTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func deleteTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin, err := database.IsAdmin(user)
-	if err != nil {
-		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
-		return
-	}
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	id := q.Get("id")
@@ -315,12 +288,7 @@ func deleteTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
@@ -400,23 +368,7 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func pinTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin, err := database.IsAdmin(user)
-	if err != nil {
-		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
-		return
-	}
-	if !isAdmin {
-		rw.WriteHeader(http.StatusForbidden)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	id := q.Get("id")
@@ -443,7 +395,7 @@ func pinTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	// Test if topic exists
-	_, err = database.GetTopic(id)
+	_, err := database.GetTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
 		rw.Write([]byte(err.Error()))
@@ -484,12 +436,7 @@ func pinTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {

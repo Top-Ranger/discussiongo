@@ -96,9 +96,9 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/impressum.html", impressumHandleFunc)
-	http.HandleFunc("/datenschutz.html", dsgvoHandleFunc)
-	http.HandleFunc("/dsgvoExport.xml", dsgvoExportHandleFunc)
+	router.HandleFunc("/impressum.html", impressumHandleFunc)
+	router.HandleFunc("/datenschutz.html", dsgvoHandleFunc)
+	router.Handle("/dsgvoExport.xml", requireLogin(http.HandlerFunc(dsgvoExportHandleFunc)))
 }
 
 func funcCompleteDSGVOStruct() {
@@ -165,12 +165,8 @@ func dsgvoHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func dsgvoExportHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
+	_, user := authFromContext(r.Context())
 
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
 	q := r.URL.Query()
 	token := q.Get("token")
 	if token == "" {

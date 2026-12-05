@@ -51,9 +51,9 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/login.html", loginPageHandleFunc)
-	http.HandleFunc("/login/", loginHandleFunc)
-	http.HandleFunc("/logout/", logoutHandleFunc)
+	router.HandleFunc("/login.html", loginPageHandleFunc)
+	router.HandleFunc("/login/", loginHandleFunc)
+	router.HandleFunc("/logout/", logoutHandleFunc)
 }
 
 // SetCookies adds authentification cookies for a given user to the connection represented by a http.ResponseWriter.
@@ -222,7 +222,7 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func logoutHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	ok, user := TestUser(r, rw)
+	ok, user := authFromContext(r.Context())
 	if !ok {
 		rw.WriteHeader(http.StatusForbidden)
 		return
@@ -253,7 +253,7 @@ func logoutHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	ok, user := TestUser(r, rw)
+	ok, user := authFromContext(r.Context())
 
 	l := loginLogoutData{LoggedIn: ok, Username: user, RegisterPossible: config.CanRegister, ServerPath: config.ServerPath, ForumName: config.ForumName, Translation: GetDefaultTranslation()}
 
@@ -275,7 +275,6 @@ func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		l.Token = token
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	rw.WriteHeader(http.StatusOK)
 	err := loginTemplate.Execute(rw, &l)
 	if err != nil {

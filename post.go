@@ -115,10 +115,10 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/topic.html", postHandleFunc)
-	http.HandleFunc("/newPost.html", newPostHandleFunc)
-	http.HandleFunc("/deletePost.html", deletePostHandleFunc)
-	http.HandleFunc("/getFormattedPost/", getFormattedPostHandleFunc)
+	router.Handle("/topic.html", requireReadAccess(http.HandlerFunc(postHandleFunc)))
+	router.Handle("/newPost.html", requireLogin(http.HandlerFunc(newPostHandleFunc)))
+	router.Handle("/deletePost.html", requireLogin(http.HandlerFunc(deletePostHandleFunc)))
+	router.Handle("/getFormattedPost/", requireLogin(http.HandlerFunc(getFormattedPostHandleFunc)))
 }
 
 func formatPost(s string) template.HTML {
@@ -132,12 +132,7 @@ func formatPost(s string) template.HTML {
 }
 
 func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !config.CanReadWithoutRegister && !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	loggedIn, user := authFromContext(r.Context())
 
 	isAdmin := false
 	if loggedIn {
@@ -301,8 +296,6 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	sort.Slice(td.Timeline, func(i, j int) bool { return td.Timeline[i].Time.Before(td.Timeline[j].Time) })
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = postTemplate.ExecuteTemplate(rw, "posts.html", td)
 	if err != nil {
 		log.Println("Error executing post template:", err)
@@ -311,12 +304,7 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
@@ -383,12 +371,7 @@ func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
@@ -462,12 +445,7 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		rw.WriteHeader(http.StatusForbidden)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseMultipartForm(10000000) // 10 MB
 	if err != nil {

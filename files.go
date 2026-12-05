@@ -30,31 +30,20 @@ import (
 )
 
 func init() {
-	http.HandleFunc("/postFile.html", saveFileHandleFunc)
-	http.HandleFunc("/getFile.html", getFileHandleFunc)
-	http.HandleFunc("/deleteFile.html", deleteFileHandleFunc)
+	router.Handle("/postFile.html", requireLogin(http.HandlerFunc(saveFileHandleFunc)))
+	router.Handle("/getFile.html", requireReadAccess(http.HandlerFunc(getFileHandleFunc)))
+	router.Handle("/deleteFile.html", requireLogin(http.HandlerFunc(deleteFileHandleFunc)))
 }
 
 func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
+	_, user := authFromContext(r.Context())
 
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
+	isAdmin, err := database.IsAdmin(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		rw.Write([]byte(err.Error()))
 		return
 	}
-
-	isAdmin := false
-	if loggedIn {
-		var err error
-		isAdmin, err = database.IsAdmin(user)
-		if err != nil {
-			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
-			return
-		}
-	}
-
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
 	canUpload := config.EnableFileUpload || (config.EnableFileUploadAdmin && isAdmin)
 
@@ -63,7 +52,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := r.ParseMultipartForm(int64(config.FileMaxMB) * 1000000)
+	err = r.ParseMultipartForm(int64(config.FileMaxMB) * 1000000)
 	if err != nil {
 		rw.WriteHeader(http.StatusBadRequest)
 		rw.Write([]byte(err.Error()))
@@ -147,12 +136,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func getFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !config.CanReadWithoutRegister && !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	loggedIn, user := authFromContext(r.Context())
 
 	if loggedIn {
 		var err error
@@ -163,8 +147,6 @@ func getFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
 	q := r.URL.Query()
 	id := q.Get("id")
@@ -190,12 +172,7 @@ func getFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func deleteFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {

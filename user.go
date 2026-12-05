@@ -61,22 +61,17 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/user.html", userHandleFunc)
-	http.HandleFunc("/password.html", userChangePasswordHandleFunc)
-	http.HandleFunc("/comment.html", userChangeCommentHandleFunc)
-	http.HandleFunc("/newInvitation.html", userAddInvitationHandleFunc)
-	http.HandleFunc("/deleteInvitation.html", userDeleteInvitationHandleFunc)
-	http.HandleFunc("/deleteUser.html", userDeleteUserHandleFunc)
-	http.HandleFunc("/markRead.html", userMarkReadHandleFunc)
+	router.Handle("/user.html", requireLogin(http.HandlerFunc(userHandleFunc)))
+	router.Handle("/password.html", requireLogin(http.HandlerFunc(userChangePasswordHandleFunc)))
+	router.Handle("/comment.html", requireLogin(http.HandlerFunc(userChangeCommentHandleFunc)))
+	router.Handle("/newInvitation.html", requireLogin(http.HandlerFunc(userAddInvitationHandleFunc)))
+	router.Handle("/deleteInvitation.html", requireLogin(http.HandlerFunc(userDeleteInvitationHandleFunc)))
+	router.Handle("/deleteUser.html", requireLogin(http.HandlerFunc(userDeleteUserHandleFunc)))
+	router.Handle("/markRead.html", requireLogin(http.HandlerFunc(userMarkReadHandleFunc)))
 }
 
 func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	u, err := database.GetUser(user)
 	if err != nil {
@@ -116,8 +111,6 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		Translation:             GetDefaultTranslation(),
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = userTemplate.Execute(rw, td)
 	if err != nil {
 		log.Println("Error executing user template:", err)
@@ -126,12 +119,7 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func userChangeCommentHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
@@ -174,12 +162,7 @@ func userChangeCommentHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func userAddInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
@@ -202,8 +185,7 @@ func userAddInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	isAdmin := false
-	isAdmin, err = database.IsAdmin(user)
+	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
 		rw.Write([]byte(err.Error()))
@@ -226,12 +208,7 @@ func userAddInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func userDeleteInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	token := q.Get("token")
@@ -291,12 +268,7 @@ func userDeleteInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func userChangePasswordHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
@@ -362,12 +334,7 @@ func userChangePasswordHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	token := q.Get("token")
@@ -521,12 +488,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func userMarkReadHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	exists, err := database.UserExists(user)
 	if err != nil {

@@ -50,16 +50,10 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/profile.html", profileHandleFunc)
+	router.Handle("/profile.html", requireReadAccess(http.HandlerFunc(profileHandleFunc)))
 }
 
 func profileHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, _ := TestUser(r, rw)
-
-	if !config.CanReadWithoutRegister && !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-	}
-
 	q := r.URL.Query()
 	quser := q.Get("user")
 	if quser == "" {
@@ -153,8 +147,6 @@ func profileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		}
 		td.Files = append(td.Files, f)
 	}
-
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
 	err = profileTemplate.ExecuteTemplate(rw, "profile.html", td)
 	if err != nil {

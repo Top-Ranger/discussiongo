@@ -51,8 +51,8 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/register.html", registerHandleFunc)
-	http.HandleFunc("/registerUser.html", registerUserHandleFunc)
+	router.HandleFunc("/register.html", registerHandleFunc)
+	router.HandleFunc("/registerUser.html", registerUserHandleFunc)
 }
 
 func registerHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -76,8 +76,6 @@ func registerHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		CaptchaID:    id,
 		Translation:  t,
 	}
-
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
 	err = registerTemplate.Execute(rw, td)
 	if err != nil {

@@ -27,12 +27,10 @@ type updateTopicPost struct {
 }
 
 func init() {
-	http.HandleFunc("/updateTopicPost.json", updateTopicPostHandleFunc)
+	router.HandleFunc("/updateTopicPost.json", updateTopicPostHandleFunc)
 }
 
 func updateTopicPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	u := updateTopicPost{database.GetLastUpdateTopicPost()}
 	b, err := json.Marshal(&u)
 	if err != nil {
