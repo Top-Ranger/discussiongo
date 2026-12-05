@@ -75,14 +75,6 @@ func recoveryMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// loggingMiddleware logs every incoming request.
-func loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		log.Printf("%s %s from %s", r.Method, r.URL.Path, GetRealIP(r))
-		next.ServeHTTP(rw, r)
-	})
-}
-
 // noCacheMiddleware marks all dynamic (non-static) responses as non-cacheable.
 // Static files keep their own long-lived Cache-Control set by the static handler.
 func noCacheMiddleware(next http.Handler) http.Handler {
