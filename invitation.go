@@ -58,7 +58,6 @@ func init() {
 
 func invitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	q := r.URL.Query()
 	inv := q.Get("inv")
 	if inv == "" {
@@ -128,7 +127,6 @@ func invitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)

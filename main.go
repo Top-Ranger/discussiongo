@@ -131,5 +131,5 @@ func main() {
 	}
 
 	log.Println("Starting server at", config.Address)
-	log.Fatal(http.ListenAndServe(config.Address, chain(router, recoveryMiddleware, loggingMiddleware, authMiddleware)))
+	log.Fatal(http.ListenAndServe(config.Address, chain(router, recoveryMiddleware, loggingMiddleware, bodyLimitMiddleware, noCacheMiddleware, authMiddleware)))
 }

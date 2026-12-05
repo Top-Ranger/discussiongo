@@ -275,7 +275,6 @@ func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		l.Token = token
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	rw.WriteHeader(http.StatusOK)
 	err := loginTemplate.Execute(rw, &l)
 	if err != nil {

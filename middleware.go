@@ -21,6 +21,7 @@ import (
 	"log"
 	"net/http"
 	"runtime/debug"
+	"strings"
 
 	"github.com/Top-Ranger/discussiongo/database"
 )
@@ -78,6 +79,36 @@ func recoveryMiddleware(next http.Handler) http.Handler {
 func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		log.Printf("%s %s from %s", r.Method, r.URL.Path, GetRealIP(r))
+		next.ServeHTTP(rw, r)
+	})
+}
+
+// noCacheMiddleware marks all dynamic (non-static) responses as non-cacheable.
+// Static files keep their own long-lived Cache-Control set by the static handler.
+func noCacheMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if !isStaticPath(r.URL.Path) {
+			rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		}
+		next.ServeHTTP(rw, r)
+	})
+}
+
+func isStaticPath(path string) bool {
+	for _, prefix := range []string{"/static/", "/font/", "/js/", "/css/"} {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// bodyLimitMiddleware caps the request body size to protect against oversized requests.
+func bodyLimitMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if maxBytes := int64(config.FileMaxMB) * 1000000; maxBytes > 0 {
+			r.Body = http.MaxBytesReader(rw, r.Body, maxBytes)
+		}
 		next.ServeHTTP(rw, r)
 	})
 }

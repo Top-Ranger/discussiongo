@@ -167,8 +167,6 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = topicTemplate.ExecuteTemplate(rw, "topics.html", td)
 	if err != nil {
 		log.Println("Error executing topic template:", err)

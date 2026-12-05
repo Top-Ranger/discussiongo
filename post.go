@@ -296,8 +296,6 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	sort.Slice(td.Timeline, func(i, j int) bool { return td.Timeline[i].Time.Before(td.Timeline[j].Time) })
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = postTemplate.ExecuteTemplate(rw, "posts.html", td)
 	if err != nil {
 		log.Println("Error executing post template:", err)

@@ -16,8 +16,10 @@
 package main
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Top-Ranger/discussiongo/database"
@@ -183,6 +185,60 @@ func TestRequireReadAccess(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Errorf("public forum, anonymous: expected 200, got %d", rec.Code)
+	}
+}
+
+func TestNoCacheMiddleware(t *testing.T) {
+	h := noCacheMiddleware(okHandler())
+
+	// Dynamic path: no-cache header is set
+	req := httptest.NewRequest(http.MethodGet, "/topic.html", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-cache, no-store, must-revalidate" {
+		t.Errorf("dynamic path: expected no-cache header, got %q", cc)
+	}
+
+	// Static paths: header is left to the static handler
+	for _, p := range []string{"/static/x.css", "/font/x.ttf", "/js/x.js", "/css/x.css"} {
+		req = httptest.NewRequest(http.MethodGet, p, nil)
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if cc := rec.Header().Get("Cache-Control"); cc != "" {
+			t.Errorf("static path %s: expected no Cache-Control from middleware, got %q", p, cc)
+		}
+	}
+}
+
+func TestBodyLimitMiddleware(t *testing.T) {
+	oldFileMaxMB := config.FileMaxMB
+	defer func() { config.FileMaxMB = oldFileMaxMB }()
+	config.FileMaxMB = 1 // limit: 1_000_000 bytes
+
+	readBody := func(rw http.ResponseWriter, r *http.Request) {
+		_, err := io.ReadAll(r.Body)
+		if err != nil {
+			rw.WriteHeader(http.StatusRequestEntityTooLarge)
+			return
+		}
+		rw.WriteHeader(http.StatusOK)
+	}
+	h := bodyLimitMiddleware(http.HandlerFunc(readBody))
+
+	// Small body: passes through
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("hello"))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Errorf("small body: expected 200, got %d", rec.Code)
+	}
+
+	// Oversized body: read fails
+	req = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(strings.Repeat("a", 1000001)))
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("oversized body: expected 413, got %d", rec.Code)
 	}
 }
 

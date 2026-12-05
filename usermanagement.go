@@ -121,8 +121,6 @@ func usermanagementHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		td.Events = append(td.Events, eventToEventData(eventlist[i]))
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = usermanagementTemplate.ExecuteTemplate(rw, "usermanagement.html", td)
 	if err != nil {
 		log.Println("Error executing user management template:", err)

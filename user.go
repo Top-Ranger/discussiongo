@@ -111,8 +111,6 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		Translation:             GetDefaultTranslation(),
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = userTemplate.Execute(rw, td)
 	if err != nil {
 		log.Println("Error executing user template:", err)

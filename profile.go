@@ -148,8 +148,6 @@ func profileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		td.Files = append(td.Files, f)
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = profileTemplate.ExecuteTemplate(rw, "profile.html", td)
 	if err != nil {
 		log.Println("Error executing profile template:", err)

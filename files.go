@@ -45,8 +45,6 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	canUpload := config.EnableFileUpload || (config.EnableFileUploadAdmin && isAdmin)
 
 	if !canUpload {
@@ -149,8 +147,6 @@ func getFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 
 	q := r.URL.Query()
 	id := q.Get("id")

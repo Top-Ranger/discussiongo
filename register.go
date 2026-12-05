@@ -77,8 +77,6 @@ func registerHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		Translation:  t,
 	}
 
-	rw.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-
 	err = registerTemplate.Execute(rw, td)
 	if err != nil {
 		log.Println("Error executing registration template:", err)
