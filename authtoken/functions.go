@@ -134,7 +134,7 @@ func StartCleanupWorker() {
 		go func() {
 			for {
 				now := time.Now().Unix()
-				_, err := db.Exec("DELETE FROM times WHERE validUntil < ?", now)
+				_, err := db.Exec("DELETE FROM authtoken WHERE validUntil < ?", now)
 				if err != nil {
 					log.Println("authtoken: error during cleanup:", err)
 				}
