@@ -52,8 +52,8 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/invitation.html", invitationHandleFunc)
-	http.HandleFunc("/registerInvitation.html", registerInvitationHandleFunc)
+	router.HandleFunc("/invitation.html", invitationHandleFunc)
+	router.HandleFunc("/registerInvitation.html", registerInvitationHandleFunc)
 }
 
 func invitationHandleFunc(rw http.ResponseWriter, r *http.Request) {

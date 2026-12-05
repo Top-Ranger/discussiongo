@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2024 Marcus Soll
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//	  http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+	"runtime/debug"
+
+	"github.com/Top-Ranger/discussiongo/database"
+)
+
+// Middleware wraps an http.Handler with additional behavior.
+type Middleware func(http.Handler) http.Handler
+
+// router is the central mux all routes are registered on.
+var router = http.NewServeMux()
+
+// chain applies middlewares to a handler. The first middleware is the outermost one.
+func chain(h http.Handler, mws ...Middleware) http.Handler {
+	for i := len(mws) - 1; i >= 0; i-- {
+		h = mws[i](h)
+	}
+	return h
+}
+
+type contextKey string
+
+const contextKeyAuth contextKey = "auth"
+
+type authContext struct {
+	loggedIn bool
+	user     string
+}
+
+func contextWithAuth(ctx context.Context, loggedIn bool, user string) context.Context {
+	return context.WithValue(ctx, contextKeyAuth, authContext{loggedIn: loggedIn, user: user})
+}
+
+// authFromContext returns the authentication state stored by authMiddleware.
+func authFromContext(ctx context.Context) (bool, string) {
+	a, ok := ctx.Value(contextKeyAuth).(authContext)
+	if !ok {
+		return false, ""
+	}
+	return a.loggedIn, a.user
+}
+
+// recoveryMiddleware catches panics in handlers and answers with a 500 instead of crashing the connection.
+func recoveryMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				log.Printf("panic while handling %s %s: %v\n%s", r.Method, r.URL.Path, rec, debug.Stack())
+				rw.WriteHeader(http.StatusInternalServerError)
+			}
+		}()
+		next.ServeHTTP(rw, r)
+	})
+}
+
+// loggingMiddleware logs every incoming request.
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		log.Printf("%s %s from %s", r.Method, r.URL.Path, GetRealIP(r))
+		next.ServeHTTP(rw, r)
+	})
+}
+
+// authMiddleware validates the session cookie of every request (refreshing it if needed)
+// and stores the result in the request context for handlers and other middlewares.
+func authMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		loggedIn, user := TestUser(r, rw)
+		next.ServeHTTP(rw, r.WithContext(contextWithAuth(r.Context(), loggedIn, user)))
+	})
+}
+
+// requireLogin only lets authenticated users through, others are redirected to the login page.
+func requireLogin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		loggedIn, _ := authFromContext(r.Context())
+		if !loggedIn {
+			http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
+			return
+		}
+		next.ServeHTTP(rw, r)
+	})
+}
+
+// requireAdmin only lets authenticated admins through.
+// Anonymous users are redirected to the login page, non-admin users to the front page.
+func requireAdmin(next http.Handler) http.Handler {
+	return requireLogin(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		_, user := authFromContext(r.Context())
+		isAdmin, err := database.IsAdmin(user)
+		if err != nil {
+			rw.WriteHeader(http.StatusInternalServerError)
+			rw.Write([]byte(err.Error()))
+			return
+		}
+		if !isAdmin {
+			http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+			return
+		}
+		next.ServeHTTP(rw, r)
+	}))
+}

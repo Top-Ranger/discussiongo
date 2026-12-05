@@ -50,14 +50,15 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/profile.html", profileHandleFunc)
+	router.HandleFunc("/profile.html", profileHandleFunc)
 }
 
 func profileHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, _ := TestUser(r, rw)
+	loggedIn, _ := authFromContext(r.Context())
 
 	if !config.CanReadWithoutRegister && !loggedIn {
 		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
+		return
 	}
 
 	q := r.URL.Query()

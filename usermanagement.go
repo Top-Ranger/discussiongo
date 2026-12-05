@@ -64,37 +64,16 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/usermanagement.html", usermanagementHandleFunc)
-	http.HandleFunc("/setAdmin.html", usermanagementSetAdminHandleFunc)
-	http.HandleFunc("/adminResetPasswort.html", usermanagementAdminResetPasswortHandleFunc)
-	http.HandleFunc("/adminRegisterUser.html", usermanagementAdminRegisterUserHandleFunc)
-	http.HandleFunc("/adminDeleteUser.html", usermanagementAdminDeleteUserHandleFunc)
-	http.HandleFunc("/adminDeleteAllInvitations.html", usermanagementAdminDeleteAllInvitationsHandleFunc)
+	router.Handle("/usermanagement.html", requireAdmin(http.HandlerFunc(usermanagementHandleFunc)))
+	router.Handle("/setAdmin.html", requireAdmin(http.HandlerFunc(usermanagementSetAdminHandleFunc)))
+	router.Handle("/adminResetPasswort.html", requireAdmin(http.HandlerFunc(usermanagementAdminResetPasswortHandleFunc)))
+	router.Handle("/adminRegisterUser.html", requireAdmin(http.HandlerFunc(usermanagementAdminRegisterUserHandleFunc)))
+	router.Handle("/adminDeleteUser.html", requireAdmin(http.HandlerFunc(usermanagementAdminDeleteUserHandleFunc)))
+	router.Handle("/adminDeleteAllInvitations.html", requireAdmin(http.HandlerFunc(usermanagementAdminDeleteAllInvitationsHandleFunc)))
 }
 
 func usermanagementHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin := false
-	if loggedIn {
-		var err error
-		isAdmin, err = database.IsAdmin(user)
-		if err != nil {
-			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
-			return
-		}
-	}
-
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	userlist, err := database.GetAllUser()
 	if err != nil {
@@ -152,28 +131,7 @@ func usermanagementHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func usermanagementSetAdminHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin := false
-	if loggedIn {
-		var err error
-		isAdmin, err = database.IsAdmin(user)
-		if err != nil {
-			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
-			return
-		}
-	}
-
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	token := q.Get("token")
@@ -233,28 +191,7 @@ func usermanagementSetAdminHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func usermanagementAdminResetPasswortHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin := false
-	if loggedIn {
-		var err error
-		isAdmin, err = database.IsAdmin(user)
-		if err != nil {
-			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
-			return
-		}
-	}
-
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	token := q.Get("token")
@@ -305,28 +242,7 @@ func usermanagementAdminResetPasswortHandleFunc(rw http.ResponseWriter, r *http.
 
 func usermanagementAdminRegisterUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin := false
-	if loggedIn {
-		var err error
-		isAdmin, err = database.IsAdmin(user)
-		if err != nil {
-			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
-			return
-		}
-	}
-
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
@@ -407,28 +323,7 @@ func usermanagementAdminRegisterUserHandleFunc(rw http.ResponseWriter, r *http.R
 
 func usermanagementAdminDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin := false
-	if loggedIn {
-		var err error
-		isAdmin, err = database.IsAdmin(user)
-		if err != nil {
-			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
-			return
-		}
-	}
-
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	token := q.Get("token")
@@ -574,28 +469,7 @@ func usermanagementAdminDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Req
 
 func usermanagementAdminDeleteAllInvitationsHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin := false
-	if loggedIn {
-		var err error
-		isAdmin, err = database.IsAdmin(user)
-		if err != nil {
-			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
-			return
-		}
-	}
-
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	token := q.Get("token")

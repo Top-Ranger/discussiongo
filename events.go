@@ -31,7 +31,7 @@ import (
 )
 
 func init() {
-	http.HandleFunc("/deleteEvent.html", deleteEventHandleFunc)
+	router.Handle("/deleteEvent.html", requireAdmin(http.HandlerFunc(deleteEventHandleFunc)))
 }
 
 const eventAdminPseudoTopic = "SYSTEM: admin events"
@@ -66,24 +66,7 @@ type eventData struct {
 }
 
 func deleteEventHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	isAdmin, err := database.IsAdmin(user)
-	if err != nil {
-		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
-		return
-	}
-
-	if !isAdmin {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
 	id := q.Get("id")

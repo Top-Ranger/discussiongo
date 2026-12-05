@@ -51,8 +51,8 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/register.html", registerHandleFunc)
-	http.HandleFunc("/registerUser.html", registerUserHandleFunc)
+	router.HandleFunc("/register.html", registerHandleFunc)
+	router.HandleFunc("/registerUser.html", registerUserHandleFunc)
 }
 
 func registerHandleFunc(rw http.ResponseWriter, r *http.Request) {

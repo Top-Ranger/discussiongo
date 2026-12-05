@@ -49,10 +49,10 @@ func init() {
 	etagCompareApache = strings.Join([]string{etagCompare, "-"}, "")       // Dirty hack for apache2, who appends -gzip inside the quotes if the file is compressed, thus preventing If-None-Match matching the ETag
 	etagCompareCaddy = strings.Join([]string{"W/", etagCompare, "\""}, "") // Dirty hack for caddy, who appends W/ before the quotes if the file is compressed, thus preventing If-None-Match matching the ETag
 
-	http.HandleFunc("/static/", fileHandleFunc)
-	http.HandleFunc("/font/", fileHandleFunc)
-	http.HandleFunc("/js/", fileHandleFunc)
-	http.HandleFunc("/css/", fileHandleFunc)
+	router.HandleFunc("/static/", fileHandleFunc)
+	router.HandleFunc("/font/", fileHandleFunc)
+	router.HandleFunc("/js/", fileHandleFunc)
+	router.HandleFunc("/css/", fileHandleFunc)
 }
 
 func fileHandleFunc(rw http.ResponseWriter, r *http.Request) {

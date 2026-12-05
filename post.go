@@ -115,10 +115,10 @@ func init() {
 		panic(err)
 	}
 
-	http.HandleFunc("/topic.html", postHandleFunc)
-	http.HandleFunc("/newPost.html", newPostHandleFunc)
-	http.HandleFunc("/deletePost.html", deletePostHandleFunc)
-	http.HandleFunc("/getFormattedPost/", getFormattedPostHandleFunc)
+	router.HandleFunc("/topic.html", postHandleFunc)
+	router.Handle("/newPost.html", requireLogin(http.HandlerFunc(newPostHandleFunc)))
+	router.Handle("/deletePost.html", requireLogin(http.HandlerFunc(deletePostHandleFunc)))
+	router.Handle("/getFormattedPost/", requireLogin(http.HandlerFunc(getFormattedPostHandleFunc)))
 }
 
 func formatPost(s string) template.HTML {
@@ -132,7 +132,7 @@ func formatPost(s string) template.HTML {
 }
 
 func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
+	loggedIn, user := authFromContext(r.Context())
 
 	if !config.CanReadWithoutRegister && !loggedIn {
 		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
@@ -311,12 +311,7 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
 	if err != nil {
@@ -383,12 +378,7 @@ func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
@@ -462,12 +452,7 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
-	loggedIn, user := TestUser(r, rw)
-
-	if !loggedIn {
-		rw.WriteHeader(http.StatusForbidden)
-		return
-	}
+	_, user := authFromContext(r.Context())
 
 	err := r.ParseMultipartForm(10000000) // 10 MB
 	if err != nil {

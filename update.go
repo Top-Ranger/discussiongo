@@ -27,7 +27,7 @@ type updateTopicPost struct {
 }
 
 func init() {
-	http.HandleFunc("/updateTopicPost.json", updateTopicPostHandleFunc)
+	router.HandleFunc("/updateTopicPost.json", updateTopicPostHandleFunc)
 }
 
 func updateTopicPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
