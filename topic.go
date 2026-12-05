@@ -23,7 +23,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/accesstimes"
 	"github.com/Top-Ranger/discussiongo/database"
 	"github.com/Top-Ranger/discussiongo/events"
@@ -70,11 +69,11 @@ func init() {
 	}
 
 	router.Handle("/", requireReadAccess(http.HandlerFunc(topicHandleFunc)))
-	router.Handle("/newTopic.html", requireLogin(http.HandlerFunc(newTopicHandleFunc)))
-	router.Handle("/deleteTopic.html", requireAdmin(http.HandlerFunc(deleteTopicHandleFunc)))
-	router.Handle("/closeTopic.html", requireLogin(http.HandlerFunc(closeTopicHandleFunc)))
-	router.Handle("/pinTopic.html", requireAdmin(http.HandlerFunc(pinTopicHandleFunc)))
-	router.Handle("/renameTopic.html", requireLogin(http.HandlerFunc(renameTopicHandleFunc)))
+	router.Handle("/newTopic.html", requireLogin(requireCSRFToken(http.HandlerFunc(newTopicHandleFunc))))
+	router.Handle("/deleteTopic.html", requireAdmin(requireCSRFToken(http.HandlerFunc(deleteTopicHandleFunc))))
+	router.Handle("/closeTopic.html", requireLogin(requireCSRFToken(http.HandlerFunc(closeTopicHandleFunc))))
+	router.Handle("/pinTopic.html", requireAdmin(requireCSRFToken(http.HandlerFunc(pinTopicHandleFunc))))
+	router.Handle("/renameTopic.html", requireLogin(requireCSRFToken(http.HandlerFunc(renameTopicHandleFunc))))
 }
 
 func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -118,7 +117,7 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	if loggedIn {
 		var err error
-		token, err := data.GetStringsTimed(time.Now(), fmt.Sprintf("%s;Token", user))
+		token, err := newCSRFToken(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
 			rw.Write([]byte(err.Error()))
@@ -185,17 +184,6 @@ func newTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	q := r.Form
 
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
 	topic := q.Get("topic")
 	if len(strings.TrimSpace(topic)) == 0 {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
@@ -223,17 +211,6 @@ func deleteTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	id := q.Get("id")
 	if id == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
 		return
 	}
@@ -304,18 +281,6 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
 	closed := q.Get("closed")
 	if closed != "0" && closed != "1" {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
@@ -373,17 +338,6 @@ func pinTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	id := q.Get("id")
 	if id == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
 		return
 	}
@@ -453,17 +407,6 @@ func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.Form
-
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
 
 	id := q.Get("id")
 	if id == "" {

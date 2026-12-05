@@ -94,7 +94,7 @@
         <p><a href="{{.ServerPath}}/usermanagement.html">{{.Translation.UserManagement}}</a></p>
         {{end}}
         <p><a href="{{.ServerPath}}/login.html">{{.Translation.Logout}}</a></p>
-        <h2><a href="{{.ServerPath}}/markRead.html">{{.Translation.MarkAllRead}}</a></h2>
+        <h2><a href="{{.ServerPath}}/markRead.html?token={{.Token}}">{{.Translation.MarkAllRead}}</a></h2>
         <form id="newTopic" action="{{.ServerPath}}/newTopic.html" method="POST">
           <p><input type="hidden" name="token" value="{{.Token}}"></p>
           <h1>{{.Translation.NewTopic}}</h1>

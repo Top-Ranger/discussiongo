@@ -25,13 +25,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/database"
 	"github.com/Top-Ranger/discussiongo/events"
 )
 
 func init() {
-	router.Handle("/deleteEvent.html", requireAdmin(http.HandlerFunc(deleteEventHandleFunc)))
+	router.Handle("/deleteEvent.html", requireAdmin(requireCSRFToken(http.HandlerFunc(deleteEventHandleFunc))))
 }
 
 const eventAdminPseudoTopic = "SYSTEM: admin events"
@@ -76,18 +75,6 @@ func deleteEventHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	tid := q.Get("tid")
-
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
 
 	event, err := events.GetEvent(id)
 	if err != nil {

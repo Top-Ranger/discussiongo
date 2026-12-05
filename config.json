@@ -20,5 +20,6 @@
     "FileUploadMessage": "Maximum size: 10MB",
     "AdminEventDuration": "168h",
     "EveryoneCanCloseAndOpenTopics": false,
-    "DatabaseConfig": "discussiongo:PASSWORD@/discussiongo"
+    "DatabaseConfig": "discussiongo:PASSWORD@/discussiongo",
+    "CSRFTokenMinutes": 60
 }

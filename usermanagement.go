@@ -25,7 +25,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/accesstimes"
 	"github.com/Top-Ranger/discussiongo/authtoken"
 	"github.com/Top-Ranger/discussiongo/database"
@@ -65,11 +64,11 @@ func init() {
 	}
 
 	router.Handle("/usermanagement.html", requireAdmin(http.HandlerFunc(usermanagementHandleFunc)))
-	router.Handle("/setAdmin.html", requireAdmin(http.HandlerFunc(usermanagementSetAdminHandleFunc)))
-	router.Handle("/adminResetPasswort.html", requireAdmin(http.HandlerFunc(usermanagementAdminResetPasswortHandleFunc)))
-	router.Handle("/adminRegisterUser.html", requireAdmin(http.HandlerFunc(usermanagementAdminRegisterUserHandleFunc)))
-	router.Handle("/adminDeleteUser.html", requireAdmin(http.HandlerFunc(usermanagementAdminDeleteUserHandleFunc)))
-	router.Handle("/adminDeleteAllInvitations.html", requireAdmin(http.HandlerFunc(usermanagementAdminDeleteAllInvitationsHandleFunc)))
+	router.Handle("/setAdmin.html", requireAdmin(requireCSRFToken(http.HandlerFunc(usermanagementSetAdminHandleFunc))))
+	router.Handle("/adminResetPasswort.html", requireAdmin(requireCSRFToken(http.HandlerFunc(usermanagementAdminResetPasswortHandleFunc))))
+	router.Handle("/adminRegisterUser.html", requireAdmin(requireCSRFToken(http.HandlerFunc(usermanagementAdminRegisterUserHandleFunc))))
+	router.Handle("/adminDeleteUser.html", requireAdmin(requireCSRFToken(http.HandlerFunc(usermanagementAdminDeleteUserHandleFunc))))
+	router.Handle("/adminDeleteAllInvitations.html", requireAdmin(requireCSRFToken(http.HandlerFunc(usermanagementAdminDeleteAllInvitationsHandleFunc))))
 }
 
 func usermanagementHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -89,7 +88,7 @@ func usermanagementHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := data.GetStringsTimed(time.Now(), fmt.Sprintf("%s;Token", user))
+	token, err := newCSRFToken(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
 		rw.Write([]byte(err.Error()))
@@ -132,20 +131,6 @@ func usermanagementSetAdminHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	name := q.Get("name")
 	if name == "" {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -192,20 +177,6 @@ func usermanagementAdminResetPasswortHandleFunc(rw http.ResponseWriter, r *http.
 	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	name := q.Get("name")
 	if name == "" {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -250,19 +221,6 @@ func usermanagementAdminRegisterUserHandleFunc(rw http.ResponseWriter, r *http.R
 	}
 
 	q := r.PostForm
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	name := q.Get("name")
 	if len(strings.TrimSpace(name)) == 0 {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -324,20 +282,6 @@ func usermanagementAdminDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Req
 	_, user := authFromContext(r.Context())
 
 	q := r.URL.Query()
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	name := q.Get("name")
 	if name == "" {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -466,23 +410,6 @@ func usermanagementAdminDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Req
 }
 
 func usermanagementAdminDeleteAllInvitationsHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	t := GetDefaultTranslation()
-	_, user := authFromContext(r.Context())
-
-	q := r.URL.Query()
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
 	err := database.RemoveAllInvitation()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)

@@ -25,9 +25,7 @@ import (
 	"net/http"
 	"os"
 	"sync"
-	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/accesstimes"
 	"github.com/Top-Ranger/discussiongo/authtoken"
 	"github.com/Top-Ranger/discussiongo/database"
@@ -98,7 +96,7 @@ func init() {
 
 	router.HandleFunc("/impressum.html", impressumHandleFunc)
 	router.HandleFunc("/datenschutz.html", dsgvoHandleFunc)
-	router.Handle("/dsgvoExport.xml", requireLogin(http.HandlerFunc(dsgvoExportHandleFunc)))
+	router.Handle("/dsgvoExport.xml", requireLogin(requireCSRFToken(http.HandlerFunc(dsgvoExportHandleFunc))))
 }
 
 func funcCompleteDSGVOStruct() {
@@ -164,23 +162,7 @@ func dsgvoHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func dsgvoExportHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
-
-	q := r.URL.Query()
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusUnauthorized)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
 
 	dsgvo := DSGVOExport{}
 	var err error

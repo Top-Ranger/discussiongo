@@ -25,7 +25,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Top-Ranger/auth/data"
 	"github.com/Top-Ranger/discussiongo/accesstimes"
 	"github.com/Top-Ranger/discussiongo/database"
 	"github.com/Top-Ranger/discussiongo/events"
@@ -116,9 +115,9 @@ func init() {
 	}
 
 	router.Handle("/topic.html", requireReadAccess(http.HandlerFunc(postHandleFunc)))
-	router.Handle("/newPost.html", requireLogin(http.HandlerFunc(newPostHandleFunc)))
-	router.Handle("/deletePost.html", requireLogin(http.HandlerFunc(deletePostHandleFunc)))
-	router.Handle("/getFormattedPost/", requireLogin(http.HandlerFunc(getFormattedPostHandleFunc)))
+	router.Handle("/newPost.html", requireLogin(requireCSRFToken(http.HandlerFunc(newPostHandleFunc))))
+	router.Handle("/deletePost.html", requireLogin(requireCSRFToken(http.HandlerFunc(deletePostHandleFunc))))
+	router.Handle("/getFormattedPost/", requireLogin(requireCSRFToken(http.HandlerFunc(getFormattedPostHandleFunc))))
 }
 
 func formatPost(s string) template.HTML {
@@ -204,7 +203,7 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	var lastUpdate time.Time
 
 	if loggedIn {
-		token, err := data.GetStringsTimed(time.Now(), fmt.Sprintf("%s;Token", user))
+		token, err := newCSRFToken(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
 			rw.Write([]byte(err.Error()))
@@ -338,17 +337,6 @@ func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
 	postID, err := database.AddPost(id, user, post)
 	if err != nil {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
@@ -393,17 +381,6 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token := q.Get("token")
-	if token == "" {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
-		return
-	}
-
 	post, err := database.GetSinglePost(id)
 	if err != nil {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
@@ -444,9 +421,6 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
-	t := GetDefaultTranslation()
-	_, user := authFromContext(r.Context())
-
 	err := r.ParseMultipartForm(10000000) // 10 MB
 	if err != nil {
 		rw.WriteHeader(http.StatusBadRequest)
@@ -455,19 +429,6 @@ func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.Form
-
-	token := q.Get("token")
-	if token == "" {
-		rw.WriteHeader(http.StatusBadRequest)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
-	valid := data.VerifyStringsTimed(token, fmt.Sprintf("%s;Token", user), time.Now(), authentificationDuration)
-	if !valid {
-		rw.WriteHeader(http.StatusForbidden)
-		rw.Write([]byte(t.TokenInvalid))
-		return
-	}
 
 	post := q.Get("post")
 	if post == "" {
