@@ -87,6 +87,7 @@ type fileData struct {
 	CanDelete bool
 	New       bool
 	Size      string
+	Kind      string
 }
 
 var (
@@ -266,6 +267,7 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			CanDelete: (isAdmin || user == fs[i].User),
 			New:       false,
 			Size:      fileLengthToString(int(fs[i].Length)),
+			Kind:      sniffFileKind(fs[i].Sniff),
 		}
 		if loggedIn {
 			if lastUpdate.Before(fs[i].Date) {

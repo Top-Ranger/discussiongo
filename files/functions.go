@@ -31,6 +31,10 @@ type File struct {
 	Date   time.Time
 	Data   []byte `xml:",cdata"`
 	Length int64
+	// Sniff holds the first bytes of Data and is only filled by metadata
+	// queries, so the content type can be detected without loading the
+	// whole file.
+	Sniff []byte
 }
 
 // DeleteTopicFiles removes all files associated by a topic.
@@ -157,11 +161,12 @@ func GetFileMetadata(ID string) (File, error) {
 }
 
 // GetFilesOfTopic returns all file metadata associated by a topic.
-// It does not fill File.Data
+// It does not fill File.Data, but fills File.Sniff with the first bytes of
+// the file data for content type detection.
 func GetFileMetadataOfTopic(topicid string) ([]File, error) {
 	files := make([]File, 0)
 
-	rows, err := db.Query("SELECT id,name,user,topic,date,length(data) FROM files WHERE topic=?", topicid)
+	rows, err := db.Query("SELECT id,name,user,topic,date,length(data),substr(data,1,512) FROM files WHERE topic=?", topicid)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +176,7 @@ func GetFileMetadataOfTopic(topicid string) ([]File, error) {
 		f := File{}
 		var intDate int64
 		var intID int64
-		err = rows.Scan(&intID, &f.Name, &f.User, &f.Topic, &intDate, &f.Length)
+		err = rows.Scan(&intID, &f.Name, &f.User, &f.Topic, &intDate, &f.Length, &f.Sniff)
 		if err != nil {
 			return files, err
 		}
