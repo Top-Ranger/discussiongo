@@ -22,6 +22,7 @@ import (
 	"log"
 	"net/http"
 	"runtime/debug"
+	"time"
 
 	"github.com/Top-Ranger/discussiongo/accesstimes"
 	"github.com/Top-Ranger/discussiongo/authtoken"
@@ -130,6 +131,14 @@ func main() {
 		panic(err)
 	}
 
+	srv := &http.Server{
+		Addr:              config.Address,
+		Handler:           chain(router, recoveryMiddleware, bodyLimitMiddleware, noCacheMiddleware, authMiddleware),
+		ReadHeaderTimeout: 30 * time.Second,
+		ReadTimeout:       10 * time.Minute,
+		WriteTimeout:      10 * time.Minute,
+		IdleTimeout:       3 * time.Minute,
+	}
 	log.Println("Starting server at", config.Address)
-	log.Fatal(http.ListenAndServe(config.Address, chain(router, recoveryMiddleware, bodyLimitMiddleware, noCacheMiddleware, authMiddleware)))
+	log.Fatal(srv.ListenAndServe())
 }

@@ -85,7 +85,7 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		isAdmin, err = database.IsAdmin(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 	}
@@ -93,7 +93,7 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topics, err := database.GetTopics()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -120,7 +120,7 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		token, err := newCSRFToken(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		td.Token = token
@@ -132,7 +132,7 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		times, err = accesstimes.GetTimes(user, ids)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 	}
@@ -178,7 +178,7 @@ func newTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -193,7 +193,7 @@ func newTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	id, err := database.AddTopic(topic, user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -218,28 +218,28 @@ func deleteTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topic, err := database.GetTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	_, err = files.DeleteTopicFiles(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	_, err = events.DeleteTopicEvents(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	err = database.DeleteTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -270,7 +270,7 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -290,7 +290,7 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topic, err := database.GetTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -302,7 +302,7 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.TopicSetClosed(id, closed == "1")
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -320,7 +320,7 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, err = events.SaveEvent(event)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -352,14 +352,14 @@ func pinTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, err := database.GetTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	err = database.TopicSetPinned(id, pin == "1")
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -377,7 +377,7 @@ func pinTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, err = events.SaveEvent(event)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -395,14 +395,14 @@ func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	err = r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -423,7 +423,7 @@ func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topic, err := database.GetTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -435,7 +435,7 @@ func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.RenameTopic(id, newtopic)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -449,7 +449,7 @@ func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, err = events.SaveEvent(e)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -457,7 +457,7 @@ func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, err = events.SaveEvent(e)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 

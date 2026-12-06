@@ -34,7 +34,7 @@ const databaseVersion = "MySQL-2"
 func InitDB(config string) error {
 	newDb, err := sql.Open("mysql", config)
 	if err != nil {
-		return fmt.Errorf("accesstimes: can not open '%s': %w", config, err)
+		return fmt.Errorf("accesstimes: can not open '[blinded]': %w", err)
 	}
 
 	// Check version

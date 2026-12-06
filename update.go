@@ -35,7 +35,7 @@ func updateTopicPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	b, err := json.Marshal(&u)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	rw.Write(b)

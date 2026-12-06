@@ -82,7 +82,7 @@ func invitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	ok, err := database.TestInvitation(inv)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -106,7 +106,7 @@ func invitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	invitedby, err := database.GetInvitationCreator(inv)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	td.InvitedBy = invitedby
@@ -114,7 +114,7 @@ func invitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	token, err := data.GetStringsTimed(time.Now(), inv)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	td.Token = token
@@ -134,7 +134,7 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -163,7 +163,7 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	valid, err := database.TestInvitation(inv)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	if !valid {
@@ -208,7 +208,7 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	newToken, err := data.GetStringsTimed(time.Now(), inv)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -255,7 +255,7 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	invitedby, err := database.GetInvitationCreator(inv)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -279,7 +279,7 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if protectedUserRegexp.Match([]byte(name)) {
+	if protectedUserRegexp.Match([]byte(name)) || whitespaceRegexp.Match([]byte(name)) {
 		td := templateInvitationData{
 			ServerPath:   config.ServerPath,
 			ShowError:    true,
@@ -301,7 +301,7 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	valid, err = database.UserExists(name)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	if valid {
@@ -343,25 +343,23 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.RemoveInvitation(inv)
-	if err != nil {
-		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
-		return
-	}
-
 	err = database.AddUser(name, pw, false)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	err = database.SetInvitedby(name, invitedby, true)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
+	}
+
+	err = database.RemoveInvitation(inv)
+	if err != nil {
+		log.Printf("Can not remove invitation after successful registration of user %s: %s", name, err.Error())
 	}
 
 	e := events.Event{

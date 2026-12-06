@@ -85,6 +85,10 @@ func loadConfig(path string) (configData, error) {
 		return configData{}, errors.New("EnableFileUpload overwrites EnableFileUploadAdmin")
 	}
 
+	if c.FileMaxMB <= 0 {
+		return configData{}, errors.New("FileMaxMB must be a positive number")
+	}
+
 	// sanity checks
 	c.ServerPath = strings.TrimSuffix(c.ServerPath, "/")
 	c.ServerPrefix = strings.TrimSuffix(c.ServerPrefix, "/")

@@ -60,7 +60,7 @@ func registerHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	id, captcha, err := captcha.GetStringsTimed(time.Now())
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -94,7 +94,7 @@ func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	id, c, err := captcha.GetStringsTimed(time.Now())
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -119,7 +119,7 @@ func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -220,7 +220,7 @@ func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if protectedUserRegexp.Match([]byte(name)) {
+	if protectedUserRegexp.Match([]byte(name)) || whitespaceRegexp.Match([]byte(name)) {
 		td := templateRegisterData{
 			ServerPath:   config.ServerPath,
 			ForumName:    config.ForumName,
@@ -241,7 +241,7 @@ func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	valid, err = database.UserExists(name)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	if valid {
@@ -284,7 +284,7 @@ func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.AddUser(name, pw, false)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 

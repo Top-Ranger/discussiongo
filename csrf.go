@@ -27,7 +27,7 @@ import (
 )
 
 // csrfLoginPrincipal is the principal used for the login form token, where no user exists yet.
-const csrfLoginPrincipal = "SYSTEM"
+const csrfLoginPrincipal = "login form"
 
 const (
 	csrfNonceSize  = 16

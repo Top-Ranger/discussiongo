@@ -140,7 +140,7 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		isAdmin, err = database.IsAdmin(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 	}
@@ -155,28 +155,28 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topic, err := database.GetTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	posts, err := database.GetPosts(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	fs, err := files.GetFileMetadataOfTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	events, err := events.GetEventsOfTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -207,7 +207,7 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		token, err := newCSRFToken(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		td.Token = token
@@ -215,13 +215,13 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		u, err := database.GetUser(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		l, err := accesstimes.GetTimes(u.Name, []string{topic.ID})
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		lastUpdate = l[0]
@@ -229,7 +229,7 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		err = accesstimes.SaveTime(user, topic.ID, time.Now())
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 	}
@@ -310,7 +310,7 @@ func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -330,7 +330,7 @@ func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topic, err := database.GetTopic(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	if topic.Closed {
@@ -353,7 +353,7 @@ func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.TopicModifyTime(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -366,7 +366,7 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -397,7 +397,7 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.DeletePost(tid, id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -410,7 +410,7 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -426,7 +426,7 @@ func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseMultipartForm(10000000) // 10 MB
 	if err != nil {
 		rw.WriteHeader(http.StatusBadRequest)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -438,6 +438,7 @@ func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	rw.Header().Set("Content-Type", "text/html; charset=utf-8")
 	rw.Write([]byte(formatPost(post)))
 }
 

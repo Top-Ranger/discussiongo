@@ -86,6 +86,11 @@ func noCacheMiddleware(next http.Handler) http.Handler {
 	})
 }
 
+func blindError(rw http.ResponseWriter, r *http.Request, err error) {
+	log.Printf("error while handling %s %s: %v", r.Method, r.URL.Path, err)
+	rw.Write([]byte(GetDefaultTranslation().ErrorOccured))
+}
+
 func isStaticPath(path string) bool {
 	for _, prefix := range []string{"/static/", "/font/", "/js/", "/css/"} {
 		if strings.HasPrefix(path, prefix) {
@@ -153,7 +158,7 @@ func requireCSRFToken(next http.Handler) http.Handler {
 		}
 		if err != nil {
 			rw.WriteHeader(http.StatusBadRequest)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 
@@ -187,7 +192,7 @@ func requireAdmin(next http.Handler) http.Handler {
 		isAdmin, err := database.IsAdmin(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		if !isAdmin {
