@@ -104,7 +104,11 @@
       <p class="metadata">{{$.Translation.Creator}}: <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.File.User}}">{{$e.File.User}}</a></p>
       {{if $e.File.CanDelete}}
       <p><button onclick="document.getElementById('deleteLinkFile{{$e.File.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteFile}}</button></p>
-      <p id="deleteLinkFile{{$e.File.ID}}" hidden><a href="{{$.ServerPath}}/deleteFile.html?id={{$e.File.ID}}&token={{$.Token}}">{{$.Translation.DeleteFile}}</a></p>
+      <form id="deleteLinkFile{{$e.File.ID}}" action="{{$.ServerPath}}/deleteFile.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.File.ID}}">
+        <input type="submit" value="{{$.Translation.DeleteFile}}">
+      </form>
       {{end}}
     </div>
     {{end}}
@@ -119,7 +123,12 @@
       <p class="metadata"><a href="#" class="metadata" onclick="copyPostToClipboard({{$e.Post.RawContent}}); return false">{{$.Translation.CopyContent}}</a></p>
       {{if $e.Post.CanDelete}}
       <p><button onclick="document.getElementById('deleteLink{{$e.Post.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeletePost}}</button></p>
-      <p id="deleteLink{{$e.Post.ID}}" hidden><a href="{{$.ServerPath}}/deletePost.html?id={{$e.Post.ID}}&tid={{$.TopicID}}&token={{$.Token}}">{{$.Translation.DeletePost}}</a></p>
+      <form id="deleteLink{{$e.Post.ID}}" action="{{$.ServerPath}}/deletePost.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.Post.ID}}">
+        <input type="hidden" name="tid" value="{{$.TopicID}}">
+        <input type="submit" value="{{$.Translation.DeletePost}}">
+      </form>
       {{end}}
     </div>
     {{end}}
@@ -132,7 +141,12 @@
       <p class="metadata">{{$.Translation.User}}: {{if $e.Event.RealUser}}<a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Event.User}}">{{end}}{{$e.Event.User}}{{if $e.Event.RealUser}}</a>{{end}}</p>
       {{if $.IsAdmin}}
       <p><button onclick="document.getElementById('deleteEventLink{{$e.Event.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteEvent}}</button></p>
-      <p id="deleteEventLink{{$e.Event.ID}}" hidden><a href="{{$.ServerPath}}/deleteEvent.html?id={{$e.Event.ID}}&tid={{$.TopicID}}&token={{$.Token}}">{{$.Translation.DeleteEvent}}</a></p>
+      <form id="deleteEventLink{{$e.Event.ID}}" action="{{$.ServerPath}}/deleteEvent.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.Event.ID}}">
+        <input type="hidden" name="tid" value="{{$.TopicID}}">
+        <input type="submit" value="{{$.Translation.DeleteEvent}}">
+      </form>
       {{end}}
     </div>
     {{end}}
@@ -145,10 +159,20 @@
     <div>
       {{if .Closed}}
       <p><button onclick="document.getElementById('closeTopic').removeAttribute('hidden'); this.disabled=true">{{.Translation.OpenTopic}}</button></p>
-      <p id="closeTopic" hidden><a href="{{$.ServerPath}}/closeTopic.html?id={{.TopicID}}&closed=0&token={{.Token}}">{{.Translation.OpenTopic}}</a></p>
+      <form id="closeTopic" action="{{$.ServerPath}}/closeTopic.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{.Token}}">
+        <input type="hidden" name="id" value="{{.TopicID}}">
+        <input type="hidden" name="closed" value="0">
+        <input type="submit" value="{{.Translation.OpenTopic}}">
+      </form>
       {{else}}
       <p><button onclick="document.getElementById('closeTopic').removeAttribute('hidden'); this.disabled=true">{{.Translation.CloseTopic}}</button></p>
-      <p id="closeTopic" hidden><a href="{{$.ServerPath}}/closeTopic.html?id={{.TopicID}}&closed=1&token={{.Token}}">{{.Translation.CloseTopic}}</a></p>
+      <form id="closeTopic" action="{{$.ServerPath}}/closeTopic.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{.Token}}">
+        <input type="hidden" name="id" value="{{.TopicID}}">
+        <input type="hidden" name="closed" value="1">
+        <input type="submit" value="{{.Translation.CloseTopic}}">
+      </form>
       {{end}}
     </div>
     {{end}}
@@ -157,10 +181,20 @@
     <div>
       {{if .Pinned}}
       <p><button onclick="document.getElementById('pinTopic').removeAttribute('hidden'); this.disabled=true">{{.Translation.UnpinTopic}}</button></p>
-      <p id="pinTopic" hidden><a href="{{$.ServerPath}}/pinTopic.html?id={{.TopicID}}&pin=0&token={{.Token}}">{{.Translation.UnpinTopic}}</a></p>
+      <form id="pinTopic" action="{{$.ServerPath}}/pinTopic.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{.Token}}">
+        <input type="hidden" name="id" value="{{.TopicID}}">
+        <input type="hidden" name="pin" value="0">
+        <input type="submit" value="{{.Translation.UnpinTopic}}">
+      </form>
       {{else}}
       <p><button onclick="document.getElementById('pinTopic').removeAttribute('hidden'); this.disabled=true">{{.Translation.PinTopic}}</button></p>
-      <p id="pinTopic" hidden><a href="{{$.ServerPath}}/pinTopic.html?id={{.TopicID}}&pin=1&token={{.Token}}">{{.Translation.PinTopic}}</a></p>
+      <form id="pinTopic" action="{{$.ServerPath}}/pinTopic.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{.Token}}">
+        <input type="hidden" name="id" value="{{.TopicID}}">
+        <input type="hidden" name="pin" value="1">
+        <input type="submit" value="{{.Translation.PinTopic}}">
+      </form>
       {{end}}
     </div>
     {{end}}

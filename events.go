@@ -67,7 +67,7 @@ type eventData struct {
 func deleteEventHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	id := q.Get("id")
 	if id == "" {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)

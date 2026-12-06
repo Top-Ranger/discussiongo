@@ -42,10 +42,14 @@
         {{if $e.Admin}}<p><strong>{{$.Translation.UserIsAdministrator}}</strong></p>{{end}}
         <p>{{$.Translation.LastActicity}}: <i>{{$e.LastSeen}}</i></p>
         <p><a href="{{$.ServerPath}}/profile.html?user={{$e.Name}}">{{$.Translation.Profile}}</a></p>
-        {{if $e.Admin}}<p><a href="{{$.ServerPath}}/setAdmin.html?name={{$e.Name}}&admin=0&token={{$.Token}}">{{$.Translation.RemoveAdministrator}}</a></p>{{else}}<p><a href="{{$.ServerPath}}/setAdmin.html?name={{$e.Name}}&admin=1&token={{$.Token}}">{{$.Translation.SetAdministrator}}</a></p>{{end}}
-        <p><a href="{{$.ServerPath}}/adminResetPasswort.html?name={{$e.Name}}&token={{$.Token}}">{{$.Translation.ResetPassword}}</a></p>
+        {{if $e.Admin}}<form action="{{$.ServerPath}}/setAdmin.html" method="POST"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="name" value="{{$e.Name}}"><input type="hidden" name="admin" value="0"><input type="submit" value="{{$.Translation.RemoveAdministrator}}"></form>{{else}}<form action="{{$.ServerPath}}/setAdmin.html" method="POST"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="name" value="{{$e.Name}}"><input type="hidden" name="admin" value="1"><input type="submit" value="{{$.Translation.SetAdministrator}}"></form>{{end}}
+        <form action="{{$.ServerPath}}/adminResetPasswort.html" method="POST"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="name" value="{{$e.Name}}"><input type="submit" value="{{$.Translation.ResetPassword}}"></form>
         <p><button onclick="document.getElementById('deleteLink{{$e.Name}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteUser}}</button></p>
-        <p id="deleteLink{{$e.Name}}" hidden><a href="{{$.ServerPath}}/adminDeleteUser.html?name={{$e.Name}}&token={{$.Token}}">{{$.Translation.DeleteUser}}</a></p>
+        <form id="deleteLink{{$e.Name}}" action="{{$.ServerPath}}/adminDeleteUser.html" method="POST" hidden>
+          <input type="hidden" name="token" value="{{$.Token}}">
+          <input type="hidden" name="name" value="{{$e.Name}}">
+          <input type="submit" value="{{$.Translation.DeleteUser}}">
+        </form>
     </div>
     {{end}}
 
@@ -77,7 +81,10 @@
     <div id="inv" class="flex-item">
       <h1>{{.Translation.DeleteInvitation}}:</h1>
       <p><button onclick="document.getElementById('deleteAllInv').removeAttribute('hidden'); this.disabled=true">{{.Translation.DeleteAllInvitation}}</button></p>
-      <p id="deleteAllInv" hidden><a href="{{$.ServerPath}}/adminDeleteAllInvitations.html?token={{.Token}}">{{.Translation.DeleteAllInvitation}}</a></p>
+      <form id="deleteAllInv" action="{{$.ServerPath}}/adminDeleteAllInvitations.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{.Token}}">
+        <input type="submit" value="{{.Translation.DeleteAllInvitation}}">
+      </form>
     </div>
 
     <div class="flex-item">

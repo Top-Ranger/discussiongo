@@ -105,22 +105,31 @@ func TestRequireCSRFToken(t *testing.T) {
 		t.Fatalf("can not create token: %s", err)
 	}
 
-	// Valid token in URL query
+	// State changing requests must use POST: GET is rejected even with a valid token in the URL query
 	req, rec, h := csrfAuthedRequest(http.MethodGet, "/deleteTopic.html?id=1&token="+url.QueryEscape(token), "", "", "alice")
 	h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Errorf("valid token: expected 200, got %d", rec.Code)
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("GET with token in URL query: expected 405, got %d", rec.Code)
+	}
+
+	// Token in the URL query of a POST request is not accepted either
+	req, rec, h = csrfAuthedRequest(http.MethodPost, "/deleteTopic.html?id=1&token="+url.QueryEscape(token), "", "", "alice")
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("POST with token only in URL query: expected 403, got %d", rec.Code)
 	}
 
 	// Missing token
-	req, rec, h = csrfAuthedRequest(http.MethodGet, "/deleteTopic.html?id=1", "", "", "alice")
+	form0 := url.Values{"post": {"hello"}}
+	req, rec, h = csrfAuthedRequest(http.MethodPost, "/newPost.html", form0.Encode(), "application/x-www-form-urlencoded", "alice")
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("missing token: expected 403, got %d", rec.Code)
 	}
 
 	// Token of another user
-	req, rec, h = csrfAuthedRequest(http.MethodGet, "/deleteTopic.html?id=1&token="+url.QueryEscape(token), "", "", "bob")
+	formOther := url.Values{"token": {token}, "post": {"hello"}}
+	req, rec, h = csrfAuthedRequest(http.MethodPost, "/newPost.html", formOther.Encode(), "application/x-www-form-urlencoded", "bob")
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("token of other user: expected 403, got %d", rec.Code)

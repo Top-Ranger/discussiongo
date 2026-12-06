@@ -127,6 +127,10 @@ func invitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
+	if r.Method != http.MethodPost {
+		rw.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
@@ -134,7 +138,7 @@ func registerInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	q := r.Form
+	q := r.PostForm
 
 	inv := q.Get("inv")
 	if inv == "" {

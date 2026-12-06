@@ -179,7 +179,7 @@ func userDeleteInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	id := q.Get("id")
 	if id == "" {
 		rw.WriteHeader(http.StatusInternalServerError)
@@ -278,7 +278,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	name := q.Get("user")
 	if name != user {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -427,6 +427,7 @@ func userMarkReadHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	if !exists {
 		http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound)
+		return
 	}
 
 	topics, err := database.GetTopics()

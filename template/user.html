@@ -118,7 +118,7 @@
           <p>{{.Translation.OpenInvitations}}:</p>
           <ul>
           {{range $i, $e := .Invitations }}
-            <li>{{$.ServerPrefix}}{{$.ServerPath}}/invitation.html?inv={{$e}}<p><button onclick="document.getElementById('deleteInv{{$e}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteInvitation}}</button></p><p id="deleteInv{{$e}}" hidden><a href="{{$.ServerPath}}/deleteInvitation.html?id={{$e}}&token={{$.Token}}">{{$.Translation.DeleteInvitation}}</a></p></li>
+            <li>{{$.ServerPrefix}}{{$.ServerPath}}/invitation.html?inv={{$e}}<p><button onclick="document.getElementById('deleteInv{{$e}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteInvitation}}</button></p><form id="deleteInv{{$e}}" action="{{$.ServerPath}}/deleteInvitation.html" method="POST" hidden><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="id" value="{{$e}}"><input type="submit" value="{{$.Translation.DeleteInvitation}}"></form></li>
           {{end}}
           </ul>
         {{if .CreateInvitationMessage}}<p><i>{{.CreateInvitationMessage}}</i></p>{{end}}
@@ -131,13 +131,17 @@
 
       <div>
         <h1>{{.Translation.ExportDataShort}}</h1>
-        <p><a href="{{$.ServerPath}}/dsgvoExport.xml?token={{.Token}}" download="export_{{.User}}.xml">{{.Translation.ExportDataLong}}</a></p>
+        <p><a href="{{$.ServerPath}}/dsgvoExport.xml" download="export_{{.User}}.xml">{{.Translation.ExportDataLong}}</a></p>
       </div>
 
       <div>
         <h1>{{.Translation.DeleteUser}}</h1>
         <p><button onclick="document.getElementById('deleteLink').removeAttribute('hidden'); this.disabled=true">{{.Translation.DeleteUser}}</button></p>
-        <p id="deleteLink" hidden><a href="{{$.ServerPath}}/deleteUser.html?user={{.User}}&token={{.Token}}">{{.Translation.DeleteUserWarning}}</a></p>
+        <form id="deleteLink" action="{{$.ServerPath}}/deleteUser.html" method="POST" hidden>
+          <input type="hidden" name="token" value="{{.Token}}">
+          <input type="hidden" name="user" value="{{.User}}">
+          <input type="submit" value="{{.Translation.DeleteUserWarning}}">
+        </form>
         </div>
     </div>
 
