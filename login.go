@@ -154,6 +154,11 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
 	returnError := func() { http.Redirect(rw, r, fmt.Sprintf("%s/login.html", config.ServerPath), http.StatusFound) }
 
+	if r.Method != http.MethodPost {
+		rw.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
@@ -161,7 +166,7 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	q := r.Form
+	q := r.PostForm
 	token := q.Get("token")
 	if token == "" {
 		rw.WriteHeader(http.StatusForbidden)

@@ -130,7 +130,7 @@ func usermanagementSetAdminHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	name := q.Get("name")
 	if name == "" {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -176,7 +176,7 @@ func usermanagementAdminResetPasswortHandleFunc(rw http.ResponseWriter, r *http.
 	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	name := q.Get("name")
 	if name == "" {
 		rw.WriteHeader(http.StatusUnauthorized)
@@ -281,7 +281,7 @@ func usermanagementAdminDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Req
 	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	name := q.Get("name")
 	if name == "" {
 		rw.WriteHeader(http.StatusUnauthorized)

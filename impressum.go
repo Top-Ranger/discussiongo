@@ -96,7 +96,7 @@ func init() {
 
 	router.HandleFunc("/impressum.html", impressumHandleFunc)
 	router.HandleFunc("/datenschutz.html", dsgvoHandleFunc)
-	router.Handle("/dsgvoExport.xml", requireLogin(requireCSRFToken(http.HandlerFunc(dsgvoExportHandleFunc))))
+	router.Handle("/dsgvoExport.xml", requireLogin(http.HandlerFunc(dsgvoExportHandleFunc)))
 }
 
 func funcCompleteDSGVOStruct() {

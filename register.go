@@ -86,6 +86,11 @@ func registerHandleFunc(rw http.ResponseWriter, r *http.Request) {
 func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	t := GetDefaultTranslation()
 
+	if r.Method != http.MethodPost {
+		rw.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+
 	id, c, err := captcha.GetStringsTimed(time.Now())
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
@@ -118,7 +123,7 @@ func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	q := r.Form
+	q := r.PostForm
 
 	datenschutzerklärung := q.Get("datenschutzerklärung")
 	if datenschutzerklärung != "zugestimmt" {

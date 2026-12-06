@@ -27,7 +27,7 @@ type updateTopicPost struct {
 }
 
 func init() {
-	router.HandleFunc("/updateTopicPost.json", updateTopicPostHandleFunc)
+	router.Handle("/updateTopicPost.json", requireReadAccess(http.HandlerFunc(updateTopicPostHandleFunc)))
 }
 
 func updateTopicPostHandleFunc(rw http.ResponseWriter, r *http.Request) {

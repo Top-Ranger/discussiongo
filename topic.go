@@ -208,7 +208,7 @@ func newTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 func deleteTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	id := q.Get("id")
 	if id == "" {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
@@ -274,7 +274,7 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	q := r.URL.Query()
+	q := r.PostForm
 	id := q.Get("id")
 	if id == "" {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
@@ -335,7 +335,7 @@ func closeTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 func pinTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	_, user := authFromContext(r.Context())
 
-	q := r.URL.Query()
+	q := r.PostForm
 	id := q.Get("id")
 	if id == "" {
 		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)

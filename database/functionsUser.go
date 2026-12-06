@@ -17,6 +17,7 @@ package database
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -24,6 +25,11 @@ import (
 
 	"golang.org/x/crypto/argon2"
 )
+
+// dummySalt is used to compute a dummy password hash for unknown users, so that
+// VerifyUser takes roughly the same time whether the user exists or not and the
+// response timing can not be used to enumerate valid user names.
+var dummySalt = base64.StdEncoding.EncodeToString(make([]byte, 33))
 
 // calculatePW calculates a password hash out of the password and the salt of a user.
 // The process is deterministic - the same password/salt combination will always return the same hash.
@@ -145,15 +151,16 @@ func VerifyUser(user, pw string) (bool, error) {
 			return false, err
 		}
 	} else {
-		// User does not exist
-		return false, nil
+		// User does not exist: use a dummy salt so the expensive hash is
+		// still computed and timing does not reveal whether the user exists
+		salt = dummySalt
 	}
 	key, err := calculatePW(pw, salt)
 	if err != nil {
 		return false, err
 	}
 
-	return encodedPassword == key, nil
+	return subtle.ConstantTimeCompare([]byte(encodedPassword), []byte(key)) == 1, nil
 }
 
 // IsAdmin returns whether a user is administrator.
