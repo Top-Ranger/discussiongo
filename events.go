@@ -79,7 +79,7 @@ func deleteEventHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	event, err := events.GetEvent(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -92,7 +92,7 @@ func deleteEventHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = events.DeleteEvent(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 

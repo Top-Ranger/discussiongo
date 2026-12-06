@@ -64,28 +64,28 @@ func profileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	u, err := database.GetUser(quser)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	topics, err := database.GetTopicsByUser(u.Name)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	posts, err := database.GetPostsByUser(u.Name)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	files, err := files.GetFileMetadataForUser(u.Name)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -118,7 +118,7 @@ func profileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			print(posts[i].TopicID)
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		td.Posts = append(td.Posts, postData{

@@ -170,42 +170,42 @@ func dsgvoExportHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	dsgvo.User, err = database.GetUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	dsgvo.Topics, err = database.GetTopicsByUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	dsgvo.Posts, err = database.GetPostsByUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	dsgvo.Files, err = files.GetFilesForUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	dsgvo.Events, err = events.GetEventsOfUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	users, err := database.GetAllUser()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	dsgvo.InvitedUser = make([]DSGVOExportInvitedUsers, 0, len(users))
@@ -218,22 +218,25 @@ func dsgvoExportHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	dsgvo.Invitations, err = database.GetInvitations(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	dsgvo.TopicsLastRead, err = accesstimes.GetUserTimes(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	dsgvo.AuthToken, err = authtoken.GetAuthtokenOfUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
+	}
+	for i := range dsgvo.AuthToken {
+		dsgvo.AuthToken[i].ID = "[blinded]"
 	}
 
 	dsgvo.NotExported = []string{"hashed password; algorithm: Argon2id (time=1, memory=64*1024)", "salt for password hash"}
@@ -241,7 +244,7 @@ func dsgvoExportHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	b, err := xml.MarshalIndent(&dsgvo, "", "\t")
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 

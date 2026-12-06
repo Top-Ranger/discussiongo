@@ -162,7 +162,7 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -195,7 +195,7 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	b, err := database.VerifyUser(user, pw)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -217,7 +217,7 @@ func loginHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = SetCookies(rw, user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -234,7 +234,7 @@ func logoutHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -251,7 +251,7 @@ func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		token, err := newCSRFToken(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		l.Token = token
@@ -259,7 +259,7 @@ func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		token, err := newCSRFToken(csrfLoginPrincipal)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		l.Token = token

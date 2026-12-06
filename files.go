@@ -39,7 +39,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -53,7 +53,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = r.ParseMultipartForm(int64(config.FileMaxMB) * 1000000)
 	if err != nil {
 		rw.WriteHeader(http.StatusBadRequest)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -62,7 +62,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topicData, err := database.GetTopic(topic)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	if topicData.Closed {
@@ -76,7 +76,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	fileReader, meta, err := r.FormFile("file")
 	if err != nil {
 		rw.WriteHeader(http.StatusBadRequest)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -90,7 +90,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	b, err := io.ReadAll(fileReader)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -104,7 +104,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	fileID, err := files.SaveFile(f)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -116,7 +116,7 @@ func saveFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.TopicModifyTime(topic)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -200,7 +200,7 @@ func getFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		_, err = database.IsAdmin(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 	}
@@ -216,7 +216,7 @@ func getFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -232,7 +232,7 @@ func deleteFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -257,7 +257,7 @@ func deleteFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = files.DeleteFile(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -269,7 +269,7 @@ func deleteFileHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 

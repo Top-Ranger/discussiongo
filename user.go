@@ -49,7 +49,7 @@ type templateUserData struct {
 
 var (
 	userTemplate        *template.Template
-	protectedUserRegexp = regexp.MustCompile("S\\s*Y\\s*S\\s*T\\s*E\\s*M")
+	protectedUserRegexp = regexp.MustCompile("(?i)S\\s*Y\\s*S\\s*T\\s*E\\s*M")
 )
 
 func init() {
@@ -75,21 +75,21 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	u, err := database.GetUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	inv, err := database.GetInvitations(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	token, err := newCSRFToken(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -122,7 +122,7 @@ func userChangeCommentHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -132,7 +132,7 @@ func userChangeCommentHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.SetComment(user, comment)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -150,14 +150,14 @@ func userAddInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	isAdmin, err := database.IsAdmin(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -165,7 +165,7 @@ func userAddInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		_, err = database.AddInvitation(user)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 
@@ -190,7 +190,7 @@ func userDeleteInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	test, err := database.TestInvitation(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -203,7 +203,7 @@ func userDeleteInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	u, err := database.GetInvitationCreator(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	if u != user {
@@ -215,7 +215,7 @@ func userDeleteInvitationHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.RemoveInvitation(id)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	http.Redirect(rw, r, fmt.Sprintf("%s/user.html#inv", config.ServerPath), http.StatusFound)
@@ -228,7 +228,7 @@ func userChangePasswordHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -250,7 +250,7 @@ func userChangePasswordHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	ok, err := database.VerifyUser(user, old)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	if !ok {
@@ -262,7 +262,7 @@ func userChangePasswordHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = database.EditPassword(user, new)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -290,21 +290,21 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topics, err := database.GetTopicsByUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	posts, err := database.GetPostsByUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	userfiles, err := files.GetFilesForUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -333,7 +333,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	err = events.SaveEvents(e)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -341,14 +341,14 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	count, err := database.DeleteUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
 	c, err := accesstimes.DeleteUser(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -357,7 +357,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	c, err = files.DeleteUserFiles(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -366,7 +366,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	c, err = events.AnonymiseUserEvents(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -376,7 +376,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		c, err = files.DeleteTopicFiles(topics[i].ID)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		count += c
@@ -384,7 +384,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		c, err = events.DeleteTopicEvents(topics[i].ID)
 		if err != nil {
 			rw.WriteHeader(http.StatusInternalServerError)
-			rw.Write([]byte(err.Error()))
+			blindError(rw, r, err)
 			return
 		}
 		count += c
@@ -400,7 +400,7 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	c, err = authtoken.DeleteUserToken(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -421,7 +421,7 @@ func userMarkReadHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	exists, err := database.UserExists(user)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 
@@ -433,7 +433,7 @@ func userMarkReadHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	topics, err := database.GetTopics()
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
-		rw.Write([]byte(err.Error()))
+		blindError(rw, r, err)
 		return
 	}
 	now := time.Now()
