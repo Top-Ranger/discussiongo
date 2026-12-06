@@ -220,7 +220,7 @@ func registerUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if protectedUserRegexp.Match([]byte(name)) {
+	if protectedUserRegexp.Match([]byte(name)) || whitespaceRegexp.Match([]byte(name)) {
 		td := templateRegisterData{
 			ServerPath:   config.ServerPath,
 			ForumName:    config.ForumName,

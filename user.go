@@ -50,6 +50,7 @@ type templateUserData struct {
 var (
 	userTemplate        *template.Template
 	protectedUserRegexp = regexp.MustCompile("(?i)S\\s*Y\\s*S\\s*T\\s*E\\s*M")
+	whitespaceRegexp    = regexp.MustCompile(`\s`)
 )
 
 func init() {

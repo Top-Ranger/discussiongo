@@ -228,7 +228,7 @@ func usermanagementAdminRegisterUserHandleFunc(rw http.ResponseWriter, r *http.R
 		return
 	}
 
-	if protectedUserRegexp.Match([]byte(name)) {
+	if protectedUserRegexp.Match([]byte(name)) || whitespaceRegexp.Match([]byte(name)) {
 		rw.WriteHeader(http.StatusForbidden)
 		rw.Write([]byte(t.NameInvalid))
 		return
