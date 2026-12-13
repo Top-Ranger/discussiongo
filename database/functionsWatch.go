@@ -16,6 +16,7 @@
 package database
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"strconv"
@@ -113,4 +114,24 @@ func GetWatchStatesOfUser(user string) ([]WatchState, error) {
 		states = append(states, WatchState{TopicID: strconv.FormatInt(topicInt, 10), Watched: w})
 	}
 	return states, nil
+}
+
+// IsExplicitlyWatched reports whether the user has an explicit watch row with watched=true for the topic.
+// Topics without a row are implicitly watched for the "new" marker, but not for email notifications.
+func IsExplicitlyWatched(user, topicID string) (bool, error) {
+	topicIntID, err := strconv.ParseInt(topicID, 10, 64)
+	if err != nil {
+		return false, errors.New(fmt.Sprintln("Can not convert ID:", err))
+	}
+
+	row := db.QueryRow("SELECT watched FROM watch WHERE name=? AND topic=?", user, topicIntID)
+	var watched bool
+	err = row.Scan(&watched)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return false, err
+	}
+	return watched, nil
 }

@@ -21,6 +21,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/Top-Ranger/discussiongo/accesstimes"
@@ -43,6 +44,8 @@ type templateUserData struct {
 	Invitations             []string
 	Sessions                []sessionData
 	HasAvatar               bool
+	Email                   string
+	EmailNotifications      bool
 	ServerPrefix            string
 	CreateInvitationMessage string
 	Token                   string
@@ -77,6 +80,7 @@ func init() {
 	router.Handle("/deleteUser.html", requireLogin(requireCSRFToken(http.HandlerFunc(userDeleteUserHandleFunc))))
 	router.Handle("/markRead.html", requireLogin(requireCSRFToken(http.HandlerFunc(userMarkReadHandleFunc))))
 	router.Handle("/deleteSession.html", requireLogin(requireCSRFToken(http.HandlerFunc(userDeleteSessionHandleFunc))))
+	router.Handle("/emailSettings.html", requireLogin(requireCSRFToken(http.HandlerFunc(userEmailSettingsHandleFunc))))
 }
 
 func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -146,6 +150,8 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		Invitations:             inv,
 		Sessions:                sessions,
 		HasAvatar:               hasAvatar,
+		Email:                   u.Email,
+		EmailNotifications:      u.EmailNotifications,
 		ServerPrefix:            config.ServerPrefix,
 		CreateInvitationMessage: config.CreateInvitationMessage,
 		Token:                   token,
@@ -453,6 +459,11 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		log.Printf("Can not delete avatar of '%s': %s", user, err.Error())
 	}
 
+	err = database.DeletePasswordResetOfUser(user)
+	if err != nil {
+		log.Printf("Can not delete password reset tokens of '%s': %s", user, err.Error())
+	}
+
 	_, err = events.SaveEvent(deletionEvent)
 	if err != nil {
 		log.Printf("Can not save event %+v: %s", deletionEvent, err.Error())
@@ -539,4 +550,35 @@ func userDeleteSessionHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(rw, r, fmt.Sprintf("%s/user.html#sessions", config.ServerPath), http.StatusFound)
+}
+
+func userEmailSettingsHandleFunc(rw http.ResponseWriter, r *http.Request) {
+	_, user := authFromContext(r.Context())
+
+	err := r.ParseForm()
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	q := r.Form
+	email := strings.TrimSpace(q.Get("email"))
+	enabled := q.Get("emailnotifications") == "1"
+
+	err = database.SetEmail(user, email)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	err = database.SetEmailNotifications(user, enabled)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	http.Redirect(rw, r, fmt.Sprintf("%s/user.html#email", config.ServerPath), http.StatusFound)
 }

@@ -42,6 +42,9 @@
       {{if .RegisterPossible}}
       <p><a href="{{.ServerPath}}/register.html">{{.Translation.RegisterNow}}</a></p>
       {{end}}
+      {{if .EmailEnabled}}
+      <p><a href="{{.ServerPath}}/passwordResetRequest.html">{{.Translation.ForgotPassword}}</a></p>
+      {{end}}
     </div>
 
     <script>

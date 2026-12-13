@@ -36,6 +36,7 @@ type loginLogoutData struct {
 	LoggedIn         bool
 	Username         string
 	RegisterPossible bool
+	EmailEnabled     bool
 	ServerPath       string
 	ForumName        string
 	Token            string
@@ -245,7 +246,7 @@ func logoutHandleFunc(rw http.ResponseWriter, r *http.Request) {
 func loginPageHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	ok, user := authFromContext(r.Context())
 
-	l := loginLogoutData{LoggedIn: ok, Username: user, RegisterPossible: config.CanRegister, ServerPath: config.ServerPath, ForumName: config.ForumName, Translation: GetDefaultTranslation()}
+	l := loginLogoutData{LoggedIn: ok, Username: user, RegisterPossible: config.CanRegister, EmailEnabled: emailConfigured(), ServerPath: config.ServerPath, ForumName: config.ForumName, Translation: GetDefaultTranslation()}
 
 	if l.LoggedIn {
 		token, err := newCSRFToken(user)

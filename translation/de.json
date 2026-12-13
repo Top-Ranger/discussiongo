@@ -135,5 +135,16 @@
     "UploadAvatar": "Avatar hochladen",
     "DeleteAvatar": "Avatar löschen",
     "AvatarTooLarge": "Avatar ist zu groß (max 2 MB).",
-    "AvatarInvalidType": "Avatar muss ein PNG-, JPEG-, GIF- oder WebP-Bild sein."
+    "AvatarInvalidType": "Avatar muss ein PNG-, JPEG-, GIF- oder WebP-Bild sein.",
+    "EmailNotificationSubject": "Neuer Beitrag in \"%s\"",
+    "EmailNotificationBody": "%s hat in \"%s\" einen neuen Beitrag geschrieben:\n\n%s\n\nLink: %s",
+    "PasswordResetSubject": "Passwort zurücksetzen",
+    "PasswordResetBody": "Hallo %s,\n\nüber den folgenden Link kannst du dein Passwort zurücksetzen (1 Stunde gültig):\n\n%s\n",
+    "ForgotPassword": "Passwort vergessen?",
+    "ResetPasswordRequestSent": "Falls der Benutzer existiert und eine E-Mail-Adresse hinterlegt ist, wurde ein Link zum Zurücksetzen gesendet.",
+    "ResetTokenInvalid": "Der Link ist ungültig oder abgelaufen.",
+    "EmailSettings": "E-Mail",
+    "EmailAddress": "E-Mail-Adresse",
+    "EmailNotificationsLabel": "E-Mail-Benachrichtigungen für explizit beobachtete Themen senden",
+    "ResetPasswordTitle": "Passwort zurücksetzen"
 }

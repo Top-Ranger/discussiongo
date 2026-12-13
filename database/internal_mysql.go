@@ -26,19 +26,10 @@ import (
 )
 
 // databaseVersion is the expected schema version of the MySQL database.
-// MySQL-3 additionally requires:
-//
-//	ALTER TABLE post ADD COLUMN edited BOOL DEFAULT 0;
-//	CREATE TABLE watch (name VARCHAR(600) NOT NULL, topic INTEGER NOT NULL, watched BOOL NOT NULL DEFAULT 1, PRIMARY KEY (name, topic));
-//	CREATE TABLE reaction (post INTEGER NOT NULL, name VARCHAR(600) NOT NULL, PRIMARY KEY (post, name));
-//	CREATE TABLE avatar (name VARCHAR(600) NOT NULL PRIMARY KEY, data BLOB, contenttype TEXT);
-//	UPDATE meta SET value='MySQL-3' WHERE mkey='version';
-//
-// MySQL-4 additionally requires:
-//
-//	ALTER TABLE post ADD COLUMN editedtime INTEGER DEFAULT 0;
-//	UPDATE meta SET value='MySQL-4' WHERE mkey='version';
-const databaseVersion = "MySQL-4"
+// Fresh installs: mysql-scripts/create.sql (creates the latest version).
+// Upgrades: mysql-scripts/<old>-to-<new>.sql, e.g. 2-to-3.sql, 3-to-4.sql, 4-to-5.sql.
+// SQLite migrates automatically in code (see internal_sqlite.go).
+const databaseVersion = "MySQL-5"
 
 // InitDB initialises the database.
 // Must be called before any other function.

@@ -267,7 +267,7 @@ func dsgvoExportHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		dsgvo.Avatar = base64.StdEncoding.EncodeToString(avatar)
 	}
 
-	dsgvo.NotExported = []string{"hashed password; algorithm: Argon2id (time=1, memory=64*1024)", "salt for password hash"}
+	dsgvo.NotExported = []string{"hashed password; algorithm: Argon2id (time=1, memory=64*1024)", "salt for password hash", "password reset tokens (secrets)", "CSRF tokens (secrets)"}
 
 	b, err := xml.MarshalIndent(&dsgvo, "", "\t")
 	if err != nil {

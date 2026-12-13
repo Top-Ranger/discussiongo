@@ -98,7 +98,6 @@ type Translation struct {
 	Indirect                       string
 	SetAdministrator               string
 	RemoveAdministrator            string
-	ResetPassword                  string
 	RegisterUser                   string
 	DeleteAllInvitation            string
 	InvitationInvalid              string
@@ -164,6 +163,18 @@ type Translation struct {
 	DeleteAvatar                   string
 	AvatarTooLarge                 string
 	AvatarInvalidType              string
+	EmailNotificationSubject       string
+	EmailNotificationBody          string
+	PasswordResetSubject           string
+	PasswordResetBody              string
+	ForgotPassword                 string
+	ResetPassword                  string
+	ResetPasswordTitle             string
+	ResetPasswordRequestSent       string
+	ResetTokenInvalid              string
+	EmailSettings                  string
+	EmailAddress                   string
+	EmailNotificationsLabel        string
 }
 
 const defaultLanguage = "de"
