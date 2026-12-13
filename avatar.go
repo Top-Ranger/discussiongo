@@ -91,13 +91,12 @@ func getAvatarHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	if data == nil {
 		rw.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
-		rw.Header().Set("Cache-Control", "public, max-age=3600")
 		rw.Write([]byte(identiconSVG(user)))
 		return
 	}
 
 	rw.Header().Set("Content-Type", contentType)
-	rw.Header().Set("Cache-Control", "public, max-age=3600")
+	rw.Header().Set("X-Content-Type-Options", "nosniff")
 	rw.Write(data)
 }
 

@@ -122,15 +122,13 @@
       <p class="metadata"><a class="metadata" href="#" onclick="copyPostToClipboard('{{$.ServerPrefix}}{{$.ServerPath}}/topic.html?id={{$.TopicID}}#post{{$e.Post.ID}}'); return false">{{$.Translation.CopyLink}}</a></p>
       <p class="metadata"><a href="#" class="metadata" onclick="copyPostToClipboard({{$e.Post.RawContent}}); return false">{{$.Translation.CopyContent}}</a></p>
       {{if $.LoggedIn}}
-      <p class="metadata">
-        {{if not $.Closed}}<a href="#" class="metadata" onclick="quotePost({{$e.Post.RawContent | js}}); return false">{{$.Translation.QuotePost}}</a> - {{end}}
-        <form action="{{$.ServerPath}}/reactPost.html" method="POST" style="display:inline">
-          <input type="hidden" name="token" value="{{$.Token}}">
-          <input type="hidden" name="id" value="{{$e.Post.ID}}">
-          <input type="hidden" name="tid" value="{{$.TopicID}}">
-          <input type="submit" value="{{if $e.Post.Reacted}}{{$.Translation.Unreact}}{{else}}{{$.Translation.React}}{{end}}">{{if $e.Post.Reactions}} ({{$e.Post.Reactions}}){{end}}
-        </form>
-      </p>
+      <p class="metadata">{{if not $.Closed}}<a href="#" class="metadata" onclick="quotePost({{$e.Post.RawContent | js}}); return false">{{$.Translation.QuotePost}}</a>{{end}}</p>
+      <form action="{{$.ServerPath}}/reactPost.html" method="POST">
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.Post.ID}}">
+        <input type="hidden" name="tid" value="{{$.TopicID}}">
+        <p><input type="submit" value="{{if $e.Post.Reacted}}{{$.Translation.Unreact}}{{else}}{{$.Translation.React}}{{end}}">{{if $e.Post.Reactions}} ({{$e.Post.Reactions}}){{end}}</p>
+      </form>
       {{end}}
       {{if and $e.Post.CanEdit (not $.Closed)}}
       <p><button onclick="document.getElementById('editLink{{$e.Post.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.EditPost}}</button></p>
