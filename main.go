@@ -63,27 +63,27 @@ func main() {
 	SetDefaultTranslation(config.Language)
 
 	// Init databases
-	err := database.InitDB(config.DatabaseConfig)
+	err := database.InitDB(credentials.DatabaseConfig)
 	if err != nil {
 		panic(err)
 	}
 
-	err = accesstimes.InitDB(config.DatabaseConfig)
+	err = accesstimes.InitDB(credentials.DatabaseConfig)
 	if err != nil {
 		panic(err)
 	}
 
-	err = files.InitDB(config.DatabaseConfig)
+	err = files.InitDB(credentials.DatabaseConfig)
 	if err != nil {
 		panic(err)
 	}
 
-	err = events.InitDB(config.DatabaseConfig)
+	err = events.InitDB(credentials.DatabaseConfig)
 	if err != nil {
 		panic(err)
 	}
 
-	err = authtoken.InitDB(config.DatabaseConfig)
+	err = authtoken.InitDB(credentials.DatabaseConfig)
 	if err != nil {
 		panic(err)
 	}

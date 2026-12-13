@@ -47,20 +47,32 @@ type configData struct {
 	FileUploadMessage             string
 	AdminEventDuration            string
 	EveryoneCanCloseAndOpenTopics bool
-	DatabaseConfig                string
 	InsecureAllowCookiesOverHTTP  bool
 	CSRFTokenMinutes              int
 	SMTPHost                      string
 	SMTPPort                      int
-	SMTPUser                      string
-	SMTPPassword                  string
 	SMTPFrom                      string
 	SMTPTLSMode                   string // "starttls" (default) or "tls" (implicit TLS, e.g. port 465)
 	EmailSubjectPrefix            string
 	EmailRateLimitMinutes         int
+	CredentialsPath               string
+
+	// Deprecated: moved to the credentials file (see CredentialsPath). Only used as fallback.
+	DatabaseConfig                string
+	SMTPUser                      string
+	SMTPPassword                  string
+}
+
+// credentialsData holds secrets loaded from a separate credentials file,
+// so that config.json can be shared/published without credentials.
+type credentialsData struct {
+	DatabaseConfig string
+	SMTPUser       string
+	SMTPPassword   string
 }
 
 var config = configData{}
+var credentials = credentialsData{}
 var authentificationDuration = 0 * time.Minute
 var csrfTokenDuration = 60 * time.Minute
 
@@ -70,10 +82,41 @@ func init() {
 		panic(err)
 	}
 	config = c
+
+	creds, err := loadCredentials(c.CredentialsPath)
+	if err != nil {
+		// Fallback to deprecated fields in config.json
+		log.Println("Can not load credentials file, falling back to deprecated config.json fields:", err)
+		creds = credentialsData{
+			DatabaseConfig: c.DatabaseConfig,
+			SMTPUser:       c.SMTPUser,
+			SMTPPassword:   c.SMTPPassword,
+		}
+	}
+	credentials = creds
 	authentificationDuration = time.Duration(c.CookieMinutes) * time.Minute
 	if c.CSRFTokenMinutes > 0 {
 		csrfTokenDuration = time.Duration(c.CSRFTokenMinutes) * time.Minute
 	}
+}
+
+// loadCredentials loads the credentials file. If path is empty, "./credentials.json" is used.
+func loadCredentials(path string) (credentialsData, error) {
+	if path == "" {
+		path = "./credentials.json"
+	}
+	log.Println("Loading credentials from", path)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return credentialsData{}, errors.New(fmt.Sprintln("Can not read credentials file:", err))
+	}
+
+	c := credentialsData{}
+	err = json.Unmarshal(b, &c)
+	if err != nil {
+		return credentialsData{}, errors.New(fmt.Sprintln("Error while parsing credentials file:", err))
+	}
+	return c, nil
 }
 
 func loadConfig(path string) (configData, error) {

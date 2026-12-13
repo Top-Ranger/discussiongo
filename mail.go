@@ -39,8 +39,8 @@ func newMail() (*mailyak.MailYak, error) {
 	host := fmt.Sprintf("%s:%d", config.SMTPHost, config.SMTPPort)
 
 	var auth smtp.Auth
-	if config.SMTPUser != "" {
-		auth = smtp.PlainAuth("", config.SMTPUser, config.SMTPPassword, config.SMTPHost)
+	if credentials.SMTPUser != "" {
+		auth = smtp.PlainAuth("", credentials.SMTPUser, credentials.SMTPPassword, config.SMTPHost)
 	}
 
 	if config.SMTPTLSMode == "tls" {
