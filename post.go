@@ -380,6 +380,8 @@ func newPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	notifyWatchersOfNewPost(id, topic.Name, postID, user, post)
+
 	http.Redirect(rw, r, fmt.Sprintf("%s/topic.html?id=%s#post%s", config.ServerPath, id, postID), http.StatusFound)
 }
 

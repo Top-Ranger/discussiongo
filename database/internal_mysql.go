@@ -38,7 +38,15 @@ import (
 //
 //	ALTER TABLE post ADD COLUMN editedtime INTEGER DEFAULT 0;
 //	UPDATE meta SET value='MySQL-4' WHERE mkey='version';
-const databaseVersion = "MySQL-4"
+//
+// MySQL-5 additionally requires:
+//
+//	ALTER TABLE user ADD COLUMN email TEXT DEFAULT '';
+//	ALTER TABLE user ADD COLUMN emailnotifications BOOL DEFAULT 1;
+//	ALTER TABLE user ADD COLUMN lastemail INTEGER DEFAULT 0;
+//	CREATE TABLE passwordreset (name TEXT NOT NULL PRIMARY KEY, token TEXT NOT NULL, expires INTEGER NOT NULL);
+//	UPDATE meta SET value='MySQL-5' WHERE mkey='version';
+const databaseVersion = "MySQL-5"
 
 // InitDB initialises the database.
 // Must be called before any other function.

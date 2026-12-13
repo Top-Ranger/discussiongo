@@ -20,12 +20,15 @@ import "time"
 // User represents a user in the database.
 // For security reasons, the password and the salt is not included.
 type User struct {
-	Name             string
-	Admin            bool
-	Comment          string
-	InvidedBy        string
-	InvitationDirect bool
-	LastSeen         time.Time
+	Name               string
+	Admin              bool
+	Comment            string
+	InvidedBy          string
+	InvitationDirect   bool
+	LastSeen           time.Time
+	Email              string
+	EmailNotifications bool
+	LastEmail          time.Time
 }
 
 // Topic represents a topic in the database.

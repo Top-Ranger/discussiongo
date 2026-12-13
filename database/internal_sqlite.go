@@ -62,7 +62,7 @@ func connectToDB(path string) error {
 			return err
 		}
 
-		_, err = tx.Exec("INSERT INTO meta VALUES ('version', 7)")
+		_, err = tx.Exec("INSERT INTO meta VALUES ('version', 8)")
 		if err != nil {
 			return err
 		}
@@ -77,7 +77,7 @@ func connectToDB(path string) error {
 			return err
 		}
 
-		_, err = tx.Exec("CREATE TABLE user (name TEXT NOT NULL PRIMARY KEY, salt TEXT, encodedpasswort TEXT, admin BOOLEAN, comment TEXT DEFAULT '', invitedby TEXT DEFAULT '', invitationdirect BOOL DEFAULT 0, lastseen INTEGER DEFAULT 0)")
+		_, err = tx.Exec("CREATE TABLE user (name TEXT NOT NULL PRIMARY KEY, salt TEXT, encodedpasswort TEXT, admin BOOLEAN, comment TEXT DEFAULT '', invitedby TEXT DEFAULT '', invitationdirect BOOL DEFAULT 0, lastseen INTEGER DEFAULT 0, email TEXT DEFAULT '', emailnotifications BOOL DEFAULT 1, lastemail INTEGER DEFAULT 0)")
 		if err != nil {
 			return err
 		}
@@ -118,6 +118,11 @@ func connectToDB(path string) error {
 		}
 
 		_, err = tx.Exec("CREATE TABLE avatar (name TEXT NOT NULL PRIMARY KEY, data BLOB, contenttype TEXT)")
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.Exec("CREATE TABLE passwordreset (name TEXT NOT NULL PRIMARY KEY, token TEXT NOT NULL, expires INTEGER NOT NULL)")
 		if err != nil {
 			return err
 		}
@@ -327,6 +332,46 @@ func connectToDB(path string) error {
 			}
 
 			_, err = tx.Exec("UPDATE meta SET value=7 WHERE key='version'")
+			if err != nil {
+				return err
+			}
+
+			err = tx.Commit()
+			if err != nil {
+				return err
+			}
+
+			log.Println("Upgrade done")
+			fallthrough
+		case 7:
+			log.Println("Upgrade database 7 -> 8")
+
+			tx, err := newDB.Begin()
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("ALTER TABLE user ADD COLUMN email TEXT DEFAULT ''")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("ALTER TABLE user ADD COLUMN emailnotifications BOOL DEFAULT 1")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("ALTER TABLE user ADD COLUMN lastemail INTEGER DEFAULT 0")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("CREATE TABLE passwordreset (name TEXT NOT NULL PRIMARY KEY, token TEXT NOT NULL, expires INTEGER NOT NULL)")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("UPDATE meta SET value=8 WHERE key='version'")
 			if err != nil {
 				return err
 			}

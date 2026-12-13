@@ -89,7 +89,7 @@ func GetUser(user string) (User, error) {
 		return User{}, errors.New("User does not exist")
 	}
 
-	rows, err := db.Query("SELECT name, admin, comment, invitedby, invitationdirect, lastseen FROM user WHERE name=?", user)
+	rows, err := db.Query("SELECT name, admin, comment, invitedby, invitationdirect, lastseen, email, emailnotifications, lastemail FROM user WHERE name=?", user)
 	if err != nil {
 		return User{}, err
 	}
@@ -99,11 +99,13 @@ func GetUser(user string) (User, error) {
 
 	if rows.Next() {
 		var lastSeenInt int64
-		err = rows.Scan(&u.Name, &u.Admin, &u.Comment, &u.InvidedBy, &u.InvitationDirect, &lastSeenInt)
+		var lastEmailInt int64
+		err = rows.Scan(&u.Name, &u.Admin, &u.Comment, &u.InvidedBy, &u.InvitationDirect, &lastSeenInt, &u.Email, &u.EmailNotifications, &lastEmailInt)
 		if err != nil {
 			return User{}, err
 		}
 		u.LastSeen = time.Unix(lastSeenInt, 0)
+		u.LastEmail = time.Unix(lastEmailInt, 0)
 	} else {
 		return User{}, errors.New("Can not read user data")
 	}
@@ -113,7 +115,7 @@ func GetUser(user string) (User, error) {
 
 // GetAllUser returns all user currently known to the database.
 func GetAllUser() ([]User, error) {
-	rows, err := db.Query("SELECT name, admin, comment, invitedby, invitationdirect, lastseen FROM user ORDER BY name ASC")
+	rows, err := db.Query("SELECT name, admin, comment, invitedby, invitationdirect, lastseen, email, emailnotifications, lastemail FROM user ORDER BY name ASC")
 	if err != nil {
 		return nil, err
 	}
@@ -124,11 +126,13 @@ func GetAllUser() ([]User, error) {
 	for rows.Next() {
 		var u User
 		var lastSeenInt int64
-		err = rows.Scan(&u.Name, &u.Admin, &u.Comment, &u.InvidedBy, &u.InvitationDirect, &lastSeenInt)
+		var lastEmailInt int64
+		err = rows.Scan(&u.Name, &u.Admin, &u.Comment, &u.InvidedBy, &u.InvitationDirect, &lastSeenInt, &u.Email, &u.EmailNotifications, &lastEmailInt)
 		if err != nil {
 			return nil, err
 		}
 		u.LastSeen = time.Unix(lastSeenInt, 0)
+		u.LastEmail = time.Unix(lastEmailInt, 0)
 		users = append(users, u)
 	}
 	return users, nil
@@ -335,5 +339,46 @@ func ModifyLastSeen(user string) error {
 		return errors.New(fmt.Sprintln("Database error:", err))
 	}
 
+	return nil
+}
+
+// SetEmail sets the email address of a user. An empty address disables email delivery.
+func SetEmail(user, email string) error {
+	r, err := db.Exec("UPDATE user SET email=? WHERE name=?", email, user)
+	if err != nil {
+		return errors.New(fmt.Sprintln("Database error:", err))
+	}
+	count, err := r.RowsAffected()
+	if err != nil {
+		return errors.New(fmt.Sprintln("Database count error:", err))
+	}
+	if count != 1 {
+		return errors.New(fmt.Sprintln("Update count is", count))
+	}
+	return nil
+}
+
+// SetEmailNotifications enables or disables email notifications for a user.
+func SetEmailNotifications(user string, enabled bool) error {
+	r, err := db.Exec("UPDATE user SET emailnotifications=? WHERE name=?", enabled, user)
+	if err != nil {
+		return errors.New(fmt.Sprintln("Database error:", err))
+	}
+	count, err := r.RowsAffected()
+	if err != nil {
+		return errors.New(fmt.Sprintln("Database count error:", err))
+	}
+	if count != 1 {
+		return errors.New(fmt.Sprintln("Update count is", count))
+	}
+	return nil
+}
+
+// SetLastEmail records the time the last notification email was sent to a user.
+func SetLastEmail(user string, t time.Time) error {
+	_, err := db.Exec("UPDATE user SET lastemail=? WHERE name=?", t.Unix(), user)
+	if err != nil {
+		return errors.New(fmt.Sprintln("Database error:", err))
+	}
 	return nil
 }

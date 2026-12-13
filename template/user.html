@@ -129,6 +129,18 @@
       </div>
       {{end}}
 
+      <div id="email">
+        <h1>{{.Translation.EmailSettings}}</h1>
+        <form id="emailSettings" action="{{.ServerPath}}/emailSettings.html" method="POST">
+          <input type="hidden" name="token" value="{{.Token}}">
+          <p><label for="email">{{.Translation.EmailAddress}}:</label></p>
+          <p><input id="email" type="email" name="email" value="{{.Email}}" placeholder="{{.Translation.EmailAddress}}"></p>
+          <p><label for="emailnotifications">{{.Translation.EmailNotificationsLabel}}:</label></p>
+          <p><input id="emailnotifications" type="checkbox" name="emailnotifications" value="1"{{if .EmailNotifications}} checked{{end}}></p>
+          <p><input type="submit" value="{{.Translation.SaveChanges}}"></p>
+        </form>
+      </div>
+
       <div id="avatar">
         <h1>{{.Translation.Avatar}}</h1>
         <p><img class="avatar avatar-large" src="{{.ServerPath}}/getAvatar.html?user={{.User}}" alt=""></p>

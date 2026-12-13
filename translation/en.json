@@ -135,5 +135,16 @@
     "UploadAvatar": "Upload avatar",
     "DeleteAvatar": "Delete avatar",
     "AvatarTooLarge": "Avatar is too large (max 2 MB).",
-    "AvatarInvalidType": "Avatar must be a PNG, JPEG, GIF or WebP image."
+    "AvatarInvalidType": "Avatar must be a PNG, JPEG, GIF or WebP image.",
+    "EmailNotificationSubject": "New post in \"%s\"",
+    "EmailNotificationBody": "%s wrote a new post in \"%s\":\n\n%s\n\nLink: %s",
+    "PasswordResetSubject": "Password reset",
+    "PasswordResetBody": "Hello %s,\n\nuse the following link to reset your password (valid for 1 hour):\n\n%s\n",
+    "ForgotPassword": "Forgot password?",
+    "ResetPasswordRequestSent": "If the user exists and has an email address, a reset link has been sent.",
+    "ResetTokenInvalid": "The reset link is invalid or has expired.",
+    "EmailSettings": "Email",
+    "EmailAddress": "Email address",
+    "EmailNotificationsLabel": "Send email notifications for explicitly watched topics",
+    "ResetPasswordTitle": "Reset password"
 }

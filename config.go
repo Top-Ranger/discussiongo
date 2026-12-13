@@ -50,6 +50,14 @@ type configData struct {
 	DatabaseConfig                string
 	InsecureAllowCookiesOverHTTP  bool
 	CSRFTokenMinutes              int
+	SMTPHost                      string
+	SMTPPort                      int
+	SMTPUser                      string
+	SMTPPassword                  string
+	SMTPFrom                      string
+	SMTPTLSMode                   string // "starttls" (default) or "tls" (implicit TLS, e.g. port 465)
+	EmailSubjectPrefix            string
+	EmailRateLimitMinutes         int
 }
 
 var config = configData{}
@@ -87,6 +95,19 @@ func loadConfig(path string) (configData, error) {
 
 	if c.FileMaxMB <= 0 {
 		return configData{}, errors.New("FileMaxMB must be a positive number")
+	}
+
+	if c.EmailRateLimitMinutes <= 0 {
+		c.EmailRateLimitMinutes = 60
+	}
+	if c.SMTPPort <= 0 {
+		c.SMTPPort = 25
+	}
+	if c.SMTPTLSMode == "" {
+		c.SMTPTLSMode = "starttls"
+	}
+	if c.SMTPTLSMode != "starttls" && c.SMTPTLSMode != "tls" {
+		return configData{}, errors.New("SMTPTLSMode must be 'starttls' or 'tls'")
 	}
 
 	// sanity checks
