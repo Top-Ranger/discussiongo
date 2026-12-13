@@ -1,4 +1,4 @@
-CREATE DATABASE discussiongo;
+CREATE DATABASE discussiongo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE TABLE discussiongo.user (name VARCHAR(600) NOT NULL, salt VARCHAR(600), encodedpasswort VARCHAR(600), admin BOOLEAN, comment LONGTEXT DEFAULT '', invitedby VARCHAR(600) DEFAULT '', invitationdirect BOOL DEFAULT 0, lastseen BIGINT UNSIGNED DEFAULT 0, email VARCHAR(600) DEFAULT '', emailnotifications BOOL DEFAULT 1, lastemail BIGINT UNSIGNED DEFAULT 0, PRIMARY KEY(name));
 CREATE TABLE discussiongo.topic (id BIGINT UNSIGNED AUTO_INCREMENT, name TEXT, creator VARCHAR(600), created BIGINT UNSIGNED, lastmodified BIGINT UNSIGNED, closed BOOL DEFAULT 0, pinned BOOL DEFAULT 0, PRIMARY KEY(id));
 CREATE INDEX idx_topic_lastmodified_desc ON discussiongo.topic (lastmodified DESC);
@@ -18,4 +18,4 @@ CREATE TABLE discussiongo.reaction (post BIGINT UNSIGNED NOT NULL, name VARCHAR(
 CREATE TABLE discussiongo.avatar (name VARCHAR(600) NOT NULL, data LONGBLOB, contenttype VARCHAR(600), PRIMARY KEY(name), FOREIGN KEY(name) REFERENCES user(name) ON UPDATE CASCADE ON DELETE CASCADE);
 CREATE TABLE discussiongo.passwordreset (name VARCHAR(600) NOT NULL, token VARCHAR(600) NOT NULL, expires BIGINT UNSIGNED NOT NULL, PRIMARY KEY(name), FOREIGN KEY(name) REFERENCES user(name) ON UPDATE CASCADE ON DELETE CASCADE);
 CREATE TABLE discussiongo.meta (mkey VARCHAR(600) NOT NULL, value VARCHAR(600), PRIMARY KEY(mkey));
-INSERT INTO discussiongo.meta VALUES ('version', 'MySQL-5');
+INSERT INTO discussiongo.meta VALUES ('version', 'MySQL-6');
