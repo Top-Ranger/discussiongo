@@ -21,6 +21,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -76,6 +77,11 @@ type postData struct {
 	Creator    string
 	New        bool
 	CanDelete  bool
+	CanEdit    bool
+	Edited     bool
+	EditedDate string
+	Reactions  int
+	Reacted    bool
 }
 
 type fileData struct {
@@ -91,8 +97,9 @@ type fileData struct {
 }
 
 var (
-	postTemplate *template.Template
-	policy       *bluemonday.Policy
+	postTemplate  *template.Template
+	policy        *bluemonday.Policy
+	mentionRegexp = regexp.MustCompile(`@([A-Za-z0-9_.\-]+)`)
 )
 
 func init() {
@@ -118,10 +125,13 @@ func init() {
 	router.Handle("/topic.html", requireReadAccess(http.HandlerFunc(postHandleFunc)))
 	router.Handle("/newPost.html", requireLogin(requireCSRFToken(http.HandlerFunc(newPostHandleFunc))))
 	router.Handle("/deletePost.html", requireLogin(requireCSRFToken(http.HandlerFunc(deletePostHandleFunc))))
+	router.Handle("/editPost.html", requireLogin(requireCSRFToken(http.HandlerFunc(editPostHandleFunc))))
+	router.Handle("/reactPost.html", requireLogin(requireCSRFToken(http.HandlerFunc(reactPostHandleFunc))))
 	router.Handle("/getFormattedPost/", requireLogin(requireCSRFToken(http.HandlerFunc(getFormattedPostHandleFunc))))
 }
 
 func formatPost(s string) template.HTML {
+	s = mentionRegexp.ReplaceAllString(s, "[@$1]("+config.ServerPath+"/profile.html?user=$1)")
 	var buf bytes.Buffer
 	md := goldmark.New(goldmark.WithExtensions(extension.GFM), goldmark.WithRendererOptions(html.WithHardWraps()))
 	err := md.Convert([]byte(s), &buf)
@@ -245,12 +255,25 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			Creator:    posts[i].Poster,
 			New:        false,
 			CanDelete:  (isAdmin || user == posts[i].Poster),
+			CanEdit:    (isAdmin || user == posts[i].Poster),
+			Edited:     posts[i].Edited,
+		}
+		if posts[i].Edited {
+			p.EditedDate = posts[i].EditedTime.Format(time.RFC822)
 		}
 		if loggedIn {
 			if lastUpdate.Before(posts[i].Time) {
 				p.New = true
 				td.HasNew = true
 			}
+			count, reacted, err := database.GetReactions(posts[i].ID, user)
+			if err != nil {
+				rw.WriteHeader(http.StatusInternalServerError)
+				blindError(rw, r, err)
+				return
+			}
+			p.Reactions = count
+			p.Reacted = reacted
 		}
 		td.Timeline = append(td.Timeline, timelineData{
 			Time: posts[i].Time,
@@ -420,6 +443,108 @@ func deletePostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(rw, r, fmt.Sprintf("%s/topic.html?id=%s", config.ServerPath, tid), http.StatusFound)
+}
+
+func editPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
+	t := GetDefaultTranslation()
+	_, user := authFromContext(r.Context())
+
+	isAdmin, err := database.IsAdmin(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	err = r.ParseForm()
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	q := r.Form
+	id := q.Get("id")
+	tid := q.Get("tid")
+	post := q.Get("post")
+	if id == "" || tid == "" || len(strings.TrimSpace(post)) == 0 {
+		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+		return
+	}
+
+	existing, err := database.GetSinglePost(id)
+	if err != nil || existing.TopicID != tid {
+		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+		return
+	}
+
+	if !isAdmin && user != existing.Poster {
+		rw.WriteHeader(http.StatusForbidden)
+		return
+	}
+
+	topic, err := database.GetTopic(tid)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+	if topic.Closed {
+		rw.WriteHeader(http.StatusForbidden)
+		rw.Write([]byte(t.TopicIsClosed))
+		return
+	}
+
+	err = database.EditPost(tid, id, post)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	err = database.ModifyLastSeen(user)
+	if err != nil {
+		log.Println("Can not modify last seen:", err)
+	}
+
+	err = database.TopicModifyTime(tid)
+	if err != nil {
+		log.Println("Can not modify topic time:", err)
+	}
+
+	http.Redirect(rw, r, fmt.Sprintf("%s/topic.html?id=%s#post%s", config.ServerPath, tid, id), http.StatusFound)
+}
+
+func reactPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
+	_, user := authFromContext(r.Context())
+
+	q := r.PostForm
+	id := q.Get("id")
+	tid := q.Get("tid")
+	if id == "" || tid == "" {
+		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+		return
+	}
+
+	_, err := database.GetSinglePost(id)
+	if err != nil {
+		http.Redirect(rw, r, fmt.Sprintf("%s/topic.html?id=%s", config.ServerPath, tid), http.StatusFound)
+		return
+	}
+
+	_, err = database.ToggleReaction(id, user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	err = database.ModifyLastSeen(user)
+	if err != nil {
+		log.Println("Can not modify last seen:", err)
+	}
+
+	http.Redirect(rw, r, fmt.Sprintf("%s/topic.html?id=%s#post%s", config.ServerPath, tid, id), http.StatusFound)
 }
 
 func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {

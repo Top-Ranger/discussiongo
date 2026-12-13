@@ -25,7 +25,20 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 )
 
-const databaseVersion = "MySQL-2"
+// databaseVersion is the expected schema version of the MySQL database.
+// MySQL-3 additionally requires:
+//
+//	ALTER TABLE post ADD COLUMN edited BOOL DEFAULT 0;
+//	CREATE TABLE watch (name TEXT NOT NULL, topic INTEGER NOT NULL, watched BOOL NOT NULL DEFAULT 1, PRIMARY KEY (name, topic));
+//	CREATE TABLE reaction (post INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY (post, name));
+//	CREATE TABLE avatar (name TEXT NOT NULL PRIMARY KEY, data BLOB, contenttype TEXT);
+//	UPDATE meta SET value='MySQL-3' WHERE mkey='version';
+//
+// MySQL-4 additionally requires:
+//
+//	ALTER TABLE post ADD COLUMN editedtime INTEGER DEFAULT 0;
+//	UPDATE meta SET value='MySQL-4' WHERE mkey='version';
+const databaseVersion = "MySQL-4"
 
 // InitDB initialises the database.
 // Must be called before any other function.

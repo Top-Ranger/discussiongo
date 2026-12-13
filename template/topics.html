@@ -43,8 +43,14 @@
       </noscript>
 
       <p class="showUpdateAvailable" hidden>{{.Translation.NewPostTopicReloadMessage}}</p>
+
+      <form action="{{.ServerPath}}/search.html" method="GET">
+        <p><input type="search" name="q" placeholder="{{.Translation.SearchPlaceholder}}" maxlength="200"></p>
+        <p><input type="submit" value="{{.Translation.Search}}"></p>
+      </form>
+      <p><a href="{{.ServerPath}}/feed.xml">{{.Translation.Feed}}</a></p>
     </div>
-  
+
     <script>
       if ("Notification" in window) {
         if (Notification.permission === "granted") {
@@ -114,9 +120,22 @@
     </div>
     {{range $i, $e := .TopicsPinned}}
     <div {{if even $i}}class="even flex-item" {{else}}class="odd flex-item"{{end}} id="topic{{$e.ID}}">
-      <p>{{if $e.New}}<strong>({{$.Translation.New}}) </strong>{{end}}<a href="{{$.ServerPath}}/topic.html?id={{$e.ID}}">{{$e.Name}}</a></p>
+      <p>{{if $e.New}}<strong>{{if $e.NewCount}}({{printf $.Translation.NewPostsCount $e.NewCount}}){{else}}({{$.Translation.New}}){{end}}</strong> {{end}}<a href="{{$.ServerPath}}/topic.html?id={{$e.ID}}">{{$e.Name}}</a></p>
       <p class="metadata">{{$.Translation.LastChange}}: {{$e.Modified}}</p>
-      <p class="metadata">{{$.Translation.Creator}}: <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Creator}}">{{$e.Creator}}</a></p>
+      <p class="metadata">{{$.Translation.Creator}}: <img class="avatar" src="{{$.ServerPath}}/getAvatar.html?user={{$e.Creator}}" alt=""> <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Creator}}">{{$e.Creator}}</a></p>
+      {{if $.LoggedIn}}
+      <form action="{{$.ServerPath}}/watchTopic.html" method="POST">
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.ID}}">
+        {{if $e.Watched}}
+        <input type="hidden" name="watch" value="0">
+        <input type="submit" value="{{$.Translation.UnwatchTopic}}">
+        {{else}}
+        <input type="hidden" name="watch" value="1">
+        <input type="submit" value="{{$.Translation.WatchTopic}}">
+        {{end}}
+      </form>
+      {{end}}
       {{if $.IsAdmin}}
       <p><button onclick="document.getElementById('deleteLink{{$e.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteTopic}}</button></p>
       <form id="deleteLink{{$e.ID}}" action="{{$.ServerPath}}/deleteTopic.html" method="POST" hidden>
@@ -134,9 +153,22 @@
     </div>
     {{range $i, $e := .Topics}}
     <div {{if even $i}}class="even flex-item" {{else}}class="odd flex-item"{{end}} id="topic{{$e.ID}}">
-      <p>{{if $e.New}}<strong>({{$.Translation.New}}) </strong>{{end}}<a href="{{$.ServerPath}}/topic.html?id={{$e.ID}}">{{$e.Name}}</a></p>
+      <p>{{if $e.New}}<strong>{{if $e.NewCount}}({{printf $.Translation.NewPostsCount $e.NewCount}}){{else}}({{$.Translation.New}}){{end}}</strong> {{end}}<a href="{{$.ServerPath}}/topic.html?id={{$e.ID}}">{{$e.Name}}</a></p>
       <p class="metadata">{{$.Translation.LastChange}}: {{$e.Modified}}</p>
-      <p class="metadata">{{$.Translation.Creator}}: <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Creator}}">{{$e.Creator}}</a></p>
+      <p class="metadata">{{$.Translation.Creator}}: <img class="avatar" src="{{$.ServerPath}}/getAvatar.html?user={{$e.Creator}}" alt=""> <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Creator}}">{{$e.Creator}}</a></p>
+      {{if $.LoggedIn}}
+      <form action="{{$.ServerPath}}/watchTopic.html" method="POST">
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.ID}}">
+        {{if $e.Watched}}
+        <input type="hidden" name="watch" value="0">
+        <input type="submit" value="{{$.Translation.UnwatchTopic}}">
+        {{else}}
+        <input type="hidden" name="watch" value="1">
+        <input type="submit" value="{{$.Translation.WatchTopic}}">
+        {{end}}
+      </form>
+      {{end}}
       {{if $.IsAdmin}}
       <p><button onclick="document.getElementById('deleteLink{{$e.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteTopic}}</button></p>
       <form id="deleteLink{{$e.ID}}" action="{{$.ServerPath}}/deleteTopic.html" method="POST" hidden>
@@ -154,7 +186,20 @@
     </div>
     {{range $i, $e := .TopicsClosed}}
     <div {{if even $i}}class="even flex-item" {{else}}class="odd flex-item"{{end}} id="topic{{$e.ID}}">
-      <p>{{if $e.New}}<strong>({{$.Translation.New}}) </strong>{{end}}<a href="{{$.ServerPath}}/topic.html?id={{$e.ID}}">{{$e.Name}}</a></p>
+      <p>{{if $e.New}}<strong>{{if $e.NewCount}}({{printf $.Translation.NewPostsCount $e.NewCount}}){{else}}({{$.Translation.New}}){{end}}</strong> {{end}}<a href="{{$.ServerPath}}/topic.html?id={{$e.ID}}">{{$e.Name}}</a></p>
+      {{if $.LoggedIn}}
+      <form action="{{$.ServerPath}}/watchTopic.html" method="POST">
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.ID}}">
+        {{if $e.Watched}}
+        <input type="hidden" name="watch" value="0">
+        <input type="submit" value="{{$.Translation.UnwatchTopic}}">
+        {{else}}
+        <input type="hidden" name="watch" value="1">
+        <input type="submit" value="{{$.Translation.WatchTopic}}">
+        {{end}}
+      </form>
+      {{end}}
       {{if $.IsAdmin}}
       <p><button onclick="document.getElementById('deleteLink{{$e.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeleteTopic}}</button></p>
       <form id="deleteLink{{$e.ID}}" action="{{$.ServerPath}}/deleteTopic.html" method="POST" hidden>

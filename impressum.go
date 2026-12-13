@@ -16,6 +16,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
@@ -58,6 +59,9 @@ type DSGVOExport struct {
 	Invitations    []string
 	TopicsLastRead []accesstimes.AccessTimes
 	AuthToken      []authtoken.Authtoken
+	WatchStates    []database.WatchState
+	Reactions      []database.UserReaction
+	Avatar         string
 	NotExported    []string
 }
 
@@ -237,6 +241,30 @@ func dsgvoExportHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 	for i := range dsgvo.AuthToken {
 		dsgvo.AuthToken[i].ID = "[blinded]"
+	}
+
+	dsgvo.WatchStates, err = database.GetWatchStatesOfUser(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	dsgvo.Reactions, err = database.GetReactionsOfUser(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	avatar, _, err := database.GetAvatar(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+	if avatar != nil {
+		dsgvo.Avatar = base64.StdEncoding.EncodeToString(avatar)
 	}
 
 	dsgvo.NotExported = []string{"hashed password; algorithm: Argon2id (time=1, memory=64*1024)", "salt for password hash"}

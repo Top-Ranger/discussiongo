@@ -117,10 +117,31 @@
     <div {{if even $i}}class="even post-element flex-item" {{else}}class="odd post-element flex-item"{{end}} id="post{{$e.Post.ID}}">
       {{if $e.Post.New}}<p><strong>({{$.Translation.New}})</strong></p>{{end}}
       {{$e.Post.Content}}
-      <p class="metadata">{{$.Translation.CreatedAt}}: {{$e.Post.Date}}</p>
-      <p class="metadata">{{$.Translation.Creator}}: <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Post.Creator}}">{{$e.Post.Creator}}</a></p>
+      <p class="metadata">{{$.Translation.CreatedAt}}: {{$e.Post.Date}}{{if $e.Post.Edited}} ({{$.Translation.Edited}}: {{$e.Post.EditedDate}}){{end}}</p>
+      <p class="metadata">{{$.Translation.Creator}}: <img class="avatar" src="{{$.ServerPath}}/getAvatar.html?user={{$e.Post.Creator}}" alt=""> <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Post.Creator}}">{{$e.Post.Creator}}</a></p>
       <p class="metadata"><a class="metadata" href="#" onclick="copyPostToClipboard('{{$.ServerPrefix}}{{$.ServerPath}}/topic.html?id={{$.TopicID}}#post{{$e.Post.ID}}'); return false">{{$.Translation.CopyLink}}</a></p>
       <p class="metadata"><a href="#" class="metadata" onclick="copyPostToClipboard({{$e.Post.RawContent}}); return false">{{$.Translation.CopyContent}}</a></p>
+      {{if $.LoggedIn}}
+      <p class="metadata">{{if not $.Closed}}<a href="#" class="metadata" onclick="quotePost({{$e.Post.RawContent | js}}); return false">{{$.Translation.QuotePost}}</a>{{end}}</p>
+      <form action="{{$.ServerPath}}/reactPost.html" method="POST">
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.Post.ID}}">
+        <input type="hidden" name="tid" value="{{$.TopicID}}">
+        <p><input type="submit" value="{{if $e.Post.Reacted}}{{$.Translation.Unreact}}{{else}}{{$.Translation.React}}{{end}}">{{if $e.Post.Reactions}} ({{$e.Post.Reactions}}){{end}}</p>
+      </form>
+      {{end}}
+      {{if and $e.Post.CanEdit (not $.Closed)}}
+      <p><button onclick="document.getElementById('editLink{{$e.Post.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.EditPost}}</button></p>
+      <form id="editLink{{$e.Post.ID}}" action="{{$.ServerPath}}/editPost.html" method="POST" hidden>
+        <input type="hidden" name="token" value="{{$.Token}}">
+        <input type="hidden" name="id" value="{{$e.Post.ID}}">
+        <input type="hidden" name="tid" value="{{$.TopicID}}">
+        <div id="editPreview{{$e.Post.ID}}"></div>
+        <p><button type="button" onclick="showEditPreview('{{$e.Post.ID}}');">{{$.Translation.Preview}}</button></p>
+        <p><textarea id="editTa{{$e.Post.ID}}" name="post" rows="5" maxlength="10000" required>{{$e.Post.RawContent}}</textarea></p>
+        <input type="submit" value="{{$.Translation.SaveChanges}}">
+      </form>
+      {{end}}
       {{if $e.Post.CanDelete}}
       <p><button onclick="document.getElementById('deleteLink{{$e.Post.ID}}').removeAttribute('hidden'); this.disabled=true">{{$.Translation.DeletePost}}</button></p>
       <form id="deleteLink{{$e.Post.ID}}" action="{{$.ServerPath}}/deletePost.html" method="POST" hidden>
@@ -202,6 +223,46 @@
     {{if .LoggedIn}}
     {{if not .Closed}}
     <script>
+      function showEditPreview(id) {
+        var ta = document.getElementById("editTa" + id);
+        var preview = document.getElementById("editPreview" + id);
+        if (ta.value.length == 0) {
+          preview.innerHTML = "";
+          return;
+        }
+        var form = new FormData();
+        form.append("post", ta.value);
+        form.append("token", "{{.Token}}")
+        var xhr = new XMLHttpRequest();
+        xhr.timeout = 10000;
+        xhr.open("POST", "{{$.ServerPath}}/getFormattedPost/", true);
+        xhr.onload = function() {
+          preview.innerHTML = xhr.response;
+          renderMathInElement(preview);
+          preview.querySelectorAll('pre code').forEach((block) => {
+            hljs.highlightElement(block);
+          });
+        }
+        xhr.ontimeout = function() {
+          preview.textContent = {{.Translation.ErrorOccured}};
+        };
+        xhr.onerror = function() {
+          preview.textContent = {{.Translation.ErrorOccured}};
+        };
+        xhr.send(form);
+      }
+
+      function quotePost(raw) {
+        var ta = document.getElementById("textarea");
+        if (ta === null) {
+          return;
+        }
+        var quote = raw.split("\n").map(function(l) { return "> " + l; }).join("\n") + "\n\n";
+        ta.value = quote + ta.value;
+        ta.focus();
+        ta.scrollIntoView();
+      }
+
       function showPreview() {
         var ta = document.getElementById("textarea")
         if(ta.value.length == 0) {

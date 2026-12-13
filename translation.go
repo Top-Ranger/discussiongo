@@ -143,6 +143,27 @@ type Translation struct {
 	EventUserRegisteredByAdmin     string
 	EventSetAdministrator          string
 	EventRemoveAdministrator       string
+	EditPost                       string
+	SaveChanges                    string
+	QuotePost                      string
+	React                          string
+	Unreact                        string
+	Edited                         string
+	WatchTopic                     string
+	UnwatchTopic                   string
+	NewPostsCount                  string
+	Search                         string
+	SearchPlaceholder              string
+	NoResults                      string
+	Feed                           string
+	Sessions                       string
+	DeleteSession                  string
+	CurrentSession                 string
+	Avatar                         string
+	UploadAvatar                   string
+	DeleteAvatar                   string
+	AvatarTooLarge                 string
+	AvatarInvalidType              string
 }
 
 const defaultLanguage = "de"

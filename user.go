@@ -41,10 +41,18 @@ type templateUserData struct {
 	CanInvite               bool
 	LastSeen                string
 	Invitations             []string
+	Sessions                []sessionData
+	HasAvatar               bool
 	ServerPrefix            string
 	CreateInvitationMessage string
 	Token                   string
 	Translation             Translation
+}
+
+type sessionData struct {
+	ID         string
+	ValidUntil string
+	Current    bool
 }
 
 var (
@@ -68,6 +76,7 @@ func init() {
 	router.Handle("/deleteInvitation.html", requireLogin(requireCSRFToken(http.HandlerFunc(userDeleteInvitationHandleFunc))))
 	router.Handle("/deleteUser.html", requireLogin(requireCSRFToken(http.HandlerFunc(userDeleteUserHandleFunc))))
 	router.Handle("/markRead.html", requireLogin(requireCSRFToken(http.HandlerFunc(userMarkReadHandleFunc))))
+	router.Handle("/deleteSession.html", requireLogin(requireCSRFToken(http.HandlerFunc(userDeleteSessionHandleFunc))))
 }
 
 func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -94,6 +103,36 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	tokens, err := authtoken.GetAuthtokenOfUser(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	currentToken := ""
+	for _, c := range r.Cookies() {
+		if c.Name == config.CookieLogin {
+			currentToken = c.Value
+		}
+	}
+
+	sessions := make([]sessionData, 0, len(tokens))
+	for i := range tokens {
+		sessions = append(sessions, sessionData{
+			ID:         tokens[i].ID,
+			ValidUntil: tokens[i].ValidUntil.Format(time.RFC822),
+			Current:    tokens[i].ID == currentToken,
+		})
+	}
+
+	hasAvatar, err := database.HasAvatar(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
 	td := templateUserData{
 		ServerPath:              config.ServerPath,
 		ForumName:               config.ForumName,
@@ -105,6 +144,8 @@ func userHandleFunc(rw http.ResponseWriter, r *http.Request) {
 		CanInvite:               (config.InvitationUser) || (config.InvitationAdmin && u.Admin),
 		LastSeen:                u.LastSeen.Format(time.RFC822),
 		Invitations:             inv,
+		Sessions:                sessions,
+		HasAvatar:               hasAvatar,
 		ServerPrefix:            config.ServerPrefix,
 		CreateInvitationMessage: config.CreateInvitationMessage,
 		Token:                   token,
@@ -407,6 +448,11 @@ func userDeleteUserHandleFunc(rw http.ResponseWriter, r *http.Request) {
 
 	count += c
 
+	err = database.DeleteAvatar(user)
+	if err != nil {
+		log.Printf("Can not delete avatar of '%s': %s", user, err.Error())
+	}
+
 	_, err = events.SaveEvent(deletionEvent)
 	if err != nil {
 		log.Printf("Can not save event %+v: %s", deletionEvent, err.Error())
@@ -451,4 +497,46 @@ func userMarkReadHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	accesstimes.WaitWrite()
 
 	http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+}
+
+func userDeleteSessionHandleFunc(rw http.ResponseWriter, r *http.Request) {
+	t := GetDefaultTranslation()
+	_, user := authFromContext(r.Context())
+
+	q := r.PostForm
+	id := q.Get("id")
+	if id == "" {
+		rw.WriteHeader(http.StatusBadRequest)
+		rw.Write([]byte(t.InvalidRequest))
+		return
+	}
+
+	tokens, err := authtoken.GetAuthtokenOfUser(user)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	own := false
+	for i := range tokens {
+		if tokens[i].ID == id {
+			own = true
+			break
+		}
+	}
+	if !own {
+		rw.WriteHeader(http.StatusForbidden)
+		rw.Write([]byte(t.InvalidRequest))
+		return
+	}
+
+	err = authtoken.DeleteToken(id)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	http.Redirect(rw, r, fmt.Sprintf("%s/user.html#sessions", config.ServerPath), http.StatusFound)
 }
