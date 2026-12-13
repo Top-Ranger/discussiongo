@@ -129,6 +129,39 @@
       </div>
       {{end}}
 
+      <div id="avatar">
+        <h1>{{.Translation.Avatar}}</h1>
+        <p><img class="avatar avatar-large" src="{{.ServerPath}}/getAvatar.html?user={{.User}}" alt=""></p>
+        <form id="uploadAvatar" action="{{.ServerPath}}/uploadAvatar.html" method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="token" value="{{.Token}}">
+          <p><input type="file" id="avatarFile" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp"></p>
+          <p><input type="submit" value="{{.Translation.UploadAvatar}}"></p>
+        </form>
+        {{if .HasAvatar}}
+        <form id="deleteAvatar" action="{{.ServerPath}}/deleteAvatar.html" method="POST">
+          <input type="hidden" name="token" value="{{.Token}}">
+          <p><input type="submit" value="{{.Translation.DeleteAvatar}}"></p>
+        </form>
+        {{end}}
+      </div>
+
+      <div id="sessions">
+        <h1>{{.Translation.Sessions}}</h1>
+        <ul>
+        {{range $i, $e := .Sessions}}
+          <li>{{$e.ValidUntil}}{{if $e.Current}} ({{$.Translation.CurrentSession}}){{end}}
+            {{if not $e.Current}}
+            <form action="{{$.ServerPath}}/deleteSession.html" method="POST" style="display:inline">
+              <input type="hidden" name="token" value="{{$.Token}}">
+              <input type="hidden" name="id" value="{{$e.ID}}">
+              <input type="submit" value="{{$.Translation.DeleteSession}}">
+            </form>
+            {{end}}
+          </li>
+        {{end}}
+        </ul>
+      </div>
+
       <div>
         <h1>{{.Translation.ExportDataShort}}</h1>
         <p><a href="{{$.ServerPath}}/dsgvoExport.xml" download="export_{{.User}}.xml">{{.Translation.ExportDataLong}}</a></p>

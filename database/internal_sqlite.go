@@ -62,7 +62,7 @@ func connectToDB(path string) error {
 			return err
 		}
 
-		_, err = tx.Exec("INSERT INTO meta VALUES ('version', 5)")
+		_, err = tx.Exec("INSERT INTO meta VALUES ('version', 6)")
 		if err != nil {
 			return err
 		}
@@ -92,7 +92,7 @@ func connectToDB(path string) error {
 			return err
 		}
 
-		_, err = tx.Exec("CREATE TABLE post (id INTEGER PRIMARY KEY, content TEXT, poster TEXT, time INTEGER, topic INTEGER, FOREIGN KEY(topic) REFERENCES topic(id) ON UPDATE CASCADE ON DELETE CASCADE)")
+		_, err = tx.Exec("CREATE TABLE post (id INTEGER PRIMARY KEY, content TEXT, poster TEXT, time INTEGER, topic INTEGER, edited BOOL DEFAULT 0, FOREIGN KEY(topic) REFERENCES topic(id) ON UPDATE CASCADE ON DELETE CASCADE)")
 		if err != nil {
 			return err
 		}
@@ -103,6 +103,21 @@ func connectToDB(path string) error {
 		}
 
 		_, err = tx.Exec("CREATE TABLE invitations (id TEXT NOT NULL PRIMARY KEY, creator TEXT)")
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.Exec("CREATE TABLE watch (name TEXT NOT NULL, topic INTEGER NOT NULL, watched BOOL NOT NULL DEFAULT 1, PRIMARY KEY (name, topic))")
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.Exec("CREATE TABLE reaction (post INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY (post, name))")
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.Exec("CREATE TABLE avatar (name TEXT NOT NULL PRIMARY KEY, data BLOB, contenttype TEXT)")
 		if err != nil {
 			return err
 		}
@@ -247,6 +262,46 @@ func connectToDB(path string) error {
 			}
 
 			_, err = tx.Exec("UPDATE meta SET value=5 WHERE key='version'")
+			if err != nil {
+				return err
+			}
+
+			err = tx.Commit()
+			if err != nil {
+				return err
+			}
+
+			log.Println("Upgrade done")
+			fallthrough
+		case 5:
+			log.Println("Upgrade database 5 -> 6")
+
+			tx, err := newDB.Begin()
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("ALTER TABLE post ADD COLUMN edited BOOL DEFAULT 0")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("CREATE TABLE watch (name TEXT NOT NULL, topic INTEGER NOT NULL, watched BOOL NOT NULL DEFAULT 1, PRIMARY KEY (name, topic))")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("CREATE TABLE reaction (post INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY (post, name))")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("CREATE TABLE avatar (name TEXT NOT NULL PRIMARY KEY, data BLOB, contenttype TEXT)")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("UPDATE meta SET value=6 WHERE key='version'")
 			if err != nil {
 				return err
 			}

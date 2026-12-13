@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -42,7 +43,7 @@ func GetPosts(topicID string) ([]Post, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt)
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited)
 		if err != nil {
 			return nil, err
 		}
@@ -72,7 +73,7 @@ func GetSinglePost(ID string) (Post, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt)
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited)
 		if err != nil {
 			return Post{}, err
 		}
@@ -107,7 +108,7 @@ func GetPostsByUser(user string) ([]Post, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt)
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited)
 		if err != nil {
 			return nil, err
 		}
@@ -167,4 +168,108 @@ func DeletePost(topicID, ID string) error {
 		return errors.New(fmt.Sprintln("Delete count is", count))
 	}
 	return nil
+}
+
+// EditPost replaces the content of a post and marks it as edited.
+func EditPost(topicID, ID, content string) error {
+	defer SetLastUpdateTopicPost()
+	topicIntID, err := strconv.ParseInt(topicID, 10, 64)
+	if err != nil {
+		return errors.New(fmt.Sprintln("Can not convert ID:", err))
+	}
+	postIntID, err := strconv.ParseInt(ID, 10, 64)
+	if err != nil {
+		return errors.New(fmt.Sprintln("Can not convert ID:", err))
+	}
+
+	r, err := db.Exec("UPDATE post SET content=?, edited=1 WHERE id=? AND topic=?", content, postIntID, topicIntID)
+	if err != nil {
+		return errors.New(fmt.Sprintln("Database error:", err))
+	}
+
+	count, err := r.RowsAffected()
+	if err != nil {
+		return errors.New(fmt.Sprintln("Database count error:", err))
+	}
+
+	if count != 1 {
+		return errors.New(fmt.Sprintln("Update count is", count))
+	}
+	return nil
+}
+
+// CountPostsSince returns the number of posts in a topic created after the given time.
+func CountPostsSince(topicID string, since time.Time) (int, error) {
+	topicIntID, err := strconv.ParseInt(topicID, 10, 64)
+	if err != nil {
+		return 0, errors.New(fmt.Sprintln("Can not convert ID:", err))
+	}
+
+	row := db.QueryRow("SELECT COUNT(*) FROM post WHERE topic=? AND time>?", topicIntID, since.Unix())
+	var count int
+	err = row.Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// escapeLike escapes the LIKE wildcards in a search term.
+func escapeLike(s string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return r.Replace(s)
+}
+
+const likePattern = ` LIKE ? ESCAPE '\'`
+
+// SearchPosts returns posts whose content matches the search term (case-insensitive substring).
+func SearchPosts(query string, limit int) ([]PostWithTopic, error) {
+	rows, err := db.Query("SELECT post.id, post.content, post.poster, post.time, post.topic, post.edited, topic.name FROM post JOIN topic ON post.topic=topic.id WHERE post.content"+likePattern+" ORDER BY post.time DESC LIMIT ?", "%"+escapeLike(query)+"%", limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	posts := make([]PostWithTopic, 0)
+	for rows.Next() {
+		p := PostWithTopic{}
+		var timeInt int64
+		var topicInt int64
+		var intID int64
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &p.TopicName)
+		if err != nil {
+			return nil, err
+		}
+		p.ID = strconv.FormatInt(intID, 10)
+		p.TopicID = strconv.FormatInt(topicInt, 10)
+		p.Time = time.Unix(timeInt, 0)
+		posts = append(posts, p)
+	}
+	return posts, nil
+}
+
+// GetLatestPosts returns the newest posts across all topics together with their topic names.
+func GetLatestPosts(limit int) ([]PostWithTopic, error) {
+	rows, err := db.Query("SELECT post.id, post.content, post.poster, post.time, post.topic, post.edited, topic.name FROM post JOIN topic ON post.topic=topic.id ORDER BY post.time DESC LIMIT ?", limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	posts := make([]PostWithTopic, 0)
+	for rows.Next() {
+		p := PostWithTopic{}
+		var timeInt int64
+		var topicInt int64
+		var intID int64
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &p.TopicName)
+		if err != nil {
+			return nil, err
+		}
+		p.ID = strconv.FormatInt(intID, 10)
+		p.TopicID = strconv.FormatInt(topicInt, 10)
+		p.Time = time.Unix(timeInt, 0)
+		posts = append(posts, p)
+	}
+	return posts, nil
 }

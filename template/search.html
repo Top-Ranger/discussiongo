@@ -1,0 +1,89 @@
+<!DOCTYPE HTML>
+<html lang="{{.Translation.Language}}">
+
+<head>
+  <title>{{if .ForumName}}{{.ForumName}} - {{end}}DiscussionGo!</title>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow"/>
+  <meta name="author" content="Marcus Soll"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="author" href="https://msoll.eu/">
+  <link rel="stylesheet" href="{{.ServerPath}}/css/katex.min.css">
+  <link rel="stylesheet" href="{{.ServerPath}}/css/vs.min.css">
+  <link rel="stylesheet" href="{{.ServerPath}}/css/discussiongo.css">
+  <link id="favicon-ico" rel="icon" type="image/vnd.microsoft.icon" href="{{.ServerPath}}/static/favicon.ico">
+  <link id="favicon-svg" rel="icon" type="image/svg+xml" href="{{.ServerPath}}/static/Logo.svg" sizes="any">
+  <script src="{{.ServerPath}}/js/katex.min.js"></script>
+  <script src="{{.ServerPath}}/js/auto-render.min.js"></script>
+  <script src="{{.ServerPath}}/js/highlight.min.js"></script>
+  <script>hljs.highlightAll();</script>
+</head>
+
+<body>
+  <header>
+    <div style="margin-left: 1%">
+      {{if .ForumName}}{{.ForumName}} - {{end}}DiscussionGo!
+    </div>
+  </header>
+
+  <div class="flex-container">
+
+    <div class="flex-item">
+      <h1>{{.Translation.Search}}</h1>
+      <form action="{{.ServerPath}}/search.html" method="GET">
+        <p><input type="search" name="q" value="{{.Query}}" placeholder="{{.Translation.SearchPlaceholder}}" maxlength="200"></p>
+        <p><input type="submit" value="{{.Translation.Search}}"></p>
+      </form>
+    </div>
+
+    {{if .Query}}
+    {{if or .Topics .Posts}}
+    <div class="flex-item">
+      <h1>{{.Translation.Topics}}</h1>
+    </div>
+    {{range $i, $e := .Topics}}
+    <div {{if even $i}}class="even flex-item" {{else}}class="odd flex-item"{{end}}>
+      <p><a href="{{$.ServerPath}}/topic.html?id={{$e.ID}}">{{$e.Name}}</a></p>
+      <p class="metadata">{{$.Translation.Creator}}: <img class="avatar" src="{{$.ServerPath}}/getAvatar.html?user={{$e.Creator}}" alt=""> <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Creator}}">{{$e.Creator}}</a></p>
+    </div>
+    {{end}}
+
+    <div class="flex-item">
+      <h1>{{.Translation.Posts}}</h1>
+    </div>
+    {{range $i, $e := .Posts}}
+    <div {{if even $i}}class="even post-element flex-item" {{else}}class="odd post-element flex-item"{{end}}>
+      <p><a href="{{$.ServerPath}}/topic.html?id={{$e.TID}}#post{{$e.ID}}">{{$e.TName}}</a></p>
+      {{$e.Content}}
+      <p class="metadata">{{$.Translation.CreatedAt}}: {{$e.Date}}{{if $e.Edited}} ({{$.Translation.Edited}}){{end}}</p>
+      <p class="metadata">{{$.Translation.Creator}}: <img class="avatar" src="{{$.ServerPath}}/getAvatar.html?user={{$e.Creator}}" alt=""> <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Creator}}">{{$e.Creator}}</a></p>
+    </div>
+    {{end}}
+    {{else}}
+    <div class="flex-item">
+      <p>{{.Translation.NoResults}}</p>
+    </div>
+    {{end}}
+    {{end}}
+
+    <div class="flex-item">
+      <h1><a href="{{.ServerPath}}/">{{.Translation.Back}}</a></h1>
+    </div>
+
+    <script>
+    var elements = document.getElementsByClassName("post-element");
+    for(var i = 0; i < elements.length; i++) {
+      renderMathInElement(elements[i]);
+    }
+    </script>
+
+  </div>
+
+  <footer>
+    <div>
+      {{.Translation.CreatedBy}} <a href="https://msoll.eu/"><u>Marcus Soll</u></a> - <a href="{{.ServerPath}}/impressum.html"><u>{{.Translation.Impressum}}</u></a> - <a href="{{.ServerPath}}/datenschutz.html"><u>{{.Translation.PrivacyPolicy}}</u></a>
+    </div>
+  </footer>
+</body>
+
+</html>

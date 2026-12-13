@@ -46,4 +46,12 @@ type Post struct {
 	Poster  string
 	Content string
 	Time    time.Time
+	Edited  bool
+}
+
+// PostWithTopic is a post together with the name of its topic.
+// It is used for search results and feeds.
+type PostWithTopic struct {
+	Post
+	TopicName string
 }

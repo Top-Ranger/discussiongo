@@ -280,3 +280,29 @@ func RenameTopic(ID string, newName string) error {
 	}
 	return nil
 }
+
+// SearchTopics returns topics whose name matches the search term (case-insensitive substring).
+func SearchTopics(query string) ([]Topic, error) {
+	rows, err := db.Query("SELECT * FROM topic WHERE name"+likePattern+" ORDER BY lastmodified DESC", "%"+escapeLike(query)+"%")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	topics := make([]Topic, 0)
+	for rows.Next() {
+		t := Topic{}
+		var created int64
+		var modified int64
+		var intID int64
+		err = rows.Scan(&intID, &t.Name, &t.Creator, &created, &modified, &t.Closed, &t.Pinned)
+		if err != nil {
+			return nil, err
+		}
+		t.ID = strconv.FormatInt(intID, 10)
+		t.Created = time.Unix(created, 0)
+		t.LastModified = time.Unix(modified, 0)
+		topics = append(topics, t)
+	}
+	return topics, nil
+}

@@ -54,6 +54,8 @@ type topicData struct {
 	Closed   bool
 	Pinned   bool
 	New      bool
+	NewCount int
+	Watched  bool
 }
 
 var (
@@ -74,6 +76,7 @@ func init() {
 	router.Handle("/closeTopic.html", requireLogin(requireCSRFToken(http.HandlerFunc(closeTopicHandleFunc))))
 	router.Handle("/pinTopic.html", requireAdmin(requireCSRFToken(http.HandlerFunc(pinTopicHandleFunc))))
 	router.Handle("/renameTopic.html", requireLogin(requireCSRFToken(http.HandlerFunc(renameTopicHandleFunc))))
+	router.Handle("/watchTopic.html", requireLogin(requireCSRFToken(http.HandlerFunc(watchTopicHandleFunc))))
 }
 
 func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
@@ -114,6 +117,7 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	var times []time.Time
+	var watched []bool
 
 	if loggedIn {
 		var err error
@@ -135,6 +139,12 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			blindError(rw, r, err)
 			return
 		}
+		watched, err = database.GetWatchedStates(user, ids)
+		if err != nil {
+			rw.WriteHeader(http.StatusInternalServerError)
+			blindError(rw, r, err)
+			return
+		}
 	}
 
 	for i := range topics {
@@ -146,12 +156,21 @@ func topicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			Closed:   topics[i].Closed,
 			Pinned:   topics[i].Pinned,
 			New:      false,
+			Watched:  true,
 		}
 
 		if loggedIn {
-			if times[i].Before(topics[i].LastModified) {
+			t.Watched = watched[i]
+			if t.Watched && times[i].Before(topics[i].LastModified) {
 				t.New = true
 				td.HasNew = true
+				count, err := database.CountPostsSince(topics[i].ID, times[i])
+				if err != nil {
+					rw.WriteHeader(http.StatusInternalServerError)
+					blindError(rw, r, err)
+					return
+				}
+				t.NewCount = count
 			}
 		}
 
@@ -467,4 +486,36 @@ func renameTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(rw, r, fmt.Sprintf("%s/topic.html?id=%s", config.ServerPath, id), http.StatusFound)
+}
+
+func watchTopicHandleFunc(rw http.ResponseWriter, r *http.Request) {
+	_, user := authFromContext(r.Context())
+
+	q := r.PostForm
+	id := q.Get("id")
+	if id == "" {
+		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+		return
+	}
+
+	watch := q.Get("watch")
+	if watch != "0" && watch != "1" {
+		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+		return
+	}
+
+	_, err := database.GetTopic(id)
+	if err != nil {
+		http.Redirect(rw, r, fmt.Sprintf("%s/", config.ServerPath), http.StatusFound)
+		return
+	}
+
+	err = database.SetWatched(user, id, watch == "1")
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		blindError(rw, r, err)
+		return
+	}
+
+	http.Redirect(rw, r, fmt.Sprintf("%s/#topic%s", config.ServerPath, id), http.StatusFound)
 }

@@ -38,7 +38,7 @@
 
     <div class="flex-item">
         <h2>{{.Translation.User}}</h2>
-        <p>{{.Translation.Name}}: {{.User}}</p>
+        <p><img class="avatar avatar-large" src="{{.ServerPath}}/getAvatar.html?user={{.User}}" alt=""> {{.Translation.Name}}: {{.User}}</p>
         {{if .HasComment}}
         <h2 id="comment">{{.Translation.Comment}}</h2>
         <div class="comment">
