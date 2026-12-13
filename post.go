@@ -79,6 +79,7 @@ type postData struct {
 	CanDelete  bool
 	CanEdit    bool
 	Edited     bool
+	EditedDate string
 	Reactions  int
 	Reacted    bool
 }
@@ -256,6 +257,9 @@ func postHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			CanDelete:  (isAdmin || user == posts[i].Poster),
 			CanEdit:    (isAdmin || user == posts[i].Poster),
 			Edited:     posts[i].Edited,
+		}
+		if posts[i].Edited {
+			p.EditedDate = posts[i].EditedTime.Format(time.RFC822)
 		}
 		if loggedIn {
 			if lastUpdate.Before(posts[i].Time) {

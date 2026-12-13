@@ -120,7 +120,7 @@ func searchHandleFunc(rw http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for i := range posts {
-			td.Posts = append(td.Posts, postData{
+			pd := postData{
 				ID:         posts[i].ID,
 				TID:        posts[i].TopicID,
 				TName:      posts[i].TopicName,
@@ -129,7 +129,11 @@ func searchHandleFunc(rw http.ResponseWriter, r *http.Request) {
 				Date:       posts[i].Time.Format(time.RFC822),
 				Creator:    posts[i].Poster,
 				Edited:     posts[i].Edited,
-			})
+			}
+			if posts[i].Edited {
+				pd.EditedDate = posts[i].EditedTime.Format(time.RFC822)
+			}
+			td.Posts = append(td.Posts, pd)
 		}
 	}
 

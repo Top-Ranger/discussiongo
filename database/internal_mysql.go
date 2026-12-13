@@ -33,7 +33,12 @@ import (
 //	CREATE TABLE reaction (post INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY (post, name));
 //	CREATE TABLE avatar (name TEXT NOT NULL PRIMARY KEY, data BLOB, contenttype TEXT);
 //	UPDATE meta SET value='MySQL-3' WHERE mkey='version';
-const databaseVersion = "MySQL-3"
+//
+// MySQL-4 additionally requires:
+//
+//	ALTER TABLE post ADD COLUMN editedtime INTEGER DEFAULT 0;
+//	UPDATE meta SET value='MySQL-4' WHERE mkey='version';
+const databaseVersion = "MySQL-4"
 
 // InitDB initialises the database.
 // Must be called before any other function.

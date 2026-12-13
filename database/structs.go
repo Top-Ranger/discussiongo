@@ -41,12 +41,13 @@ type Topic struct {
 
 // Post represents a post in the database.
 type Post struct {
-	ID      string
-	TopicID string
-	Poster  string
-	Content string
-	Time    time.Time
-	Edited  bool
+	ID         string
+	TopicID    string
+	Poster     string
+	Content    string
+	Time       time.Time
+	Edited     bool
+	EditedTime time.Time
 }
 
 // PostWithTopic is a post together with the name of its topic.

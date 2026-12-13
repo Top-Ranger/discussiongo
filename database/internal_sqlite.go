@@ -62,7 +62,7 @@ func connectToDB(path string) error {
 			return err
 		}
 
-		_, err = tx.Exec("INSERT INTO meta VALUES ('version', 6)")
+		_, err = tx.Exec("INSERT INTO meta VALUES ('version', 7)")
 		if err != nil {
 			return err
 		}
@@ -92,7 +92,7 @@ func connectToDB(path string) error {
 			return err
 		}
 
-		_, err = tx.Exec("CREATE TABLE post (id INTEGER PRIMARY KEY, content TEXT, poster TEXT, time INTEGER, topic INTEGER, edited BOOL DEFAULT 0, FOREIGN KEY(topic) REFERENCES topic(id) ON UPDATE CASCADE ON DELETE CASCADE)")
+		_, err = tx.Exec("CREATE TABLE post (id INTEGER PRIMARY KEY, content TEXT, poster TEXT, time INTEGER, topic INTEGER, edited BOOL DEFAULT 0, editedtime INTEGER DEFAULT 0, FOREIGN KEY(topic) REFERENCES topic(id) ON UPDATE CASCADE ON DELETE CASCADE)")
 		if err != nil {
 			return err
 		}
@@ -302,6 +302,31 @@ func connectToDB(path string) error {
 			}
 
 			_, err = tx.Exec("UPDATE meta SET value=6 WHERE key='version'")
+			if err != nil {
+				return err
+			}
+
+			err = tx.Commit()
+			if err != nil {
+				return err
+			}
+
+			log.Println("Upgrade done")
+			fallthrough
+		case 6:
+			log.Println("Upgrade database 6 -> 7")
+
+			tx, err := newDB.Begin()
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("ALTER TABLE post ADD COLUMN editedtime INTEGER DEFAULT 0")
+			if err != nil {
+				return err
+			}
+
+			_, err = tx.Exec("UPDATE meta SET value=7 WHERE key='version'")
 			if err != nil {
 				return err
 			}

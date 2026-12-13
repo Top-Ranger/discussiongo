@@ -55,7 +55,7 @@
     <div {{if even $i}}class="even post-element flex-item" {{else}}class="odd post-element flex-item"{{end}}>
       <p><a href="{{$.ServerPath}}/topic.html?id={{$e.TID}}#post{{$e.ID}}">{{$e.TName}}</a></p>
       {{$e.Content}}
-      <p class="metadata">{{$.Translation.CreatedAt}}: {{$e.Date}}{{if $e.Edited}} ({{$.Translation.Edited}}){{end}}</p>
+      <p class="metadata">{{$.Translation.CreatedAt}}: {{$e.Date}}{{if $e.Edited}} ({{$.Translation.Edited}}: {{$e.EditedDate}}){{end}}</p>
       <p class="metadata">{{$.Translation.Creator}}: <img class="avatar" src="{{$.ServerPath}}/getAvatar.html?user={{$e.Creator}}" alt=""> <a class="metadata" href="{{$.ServerPath}}/profile.html?user={{$e.Creator}}">{{$e.Creator}}</a></p>
     </div>
     {{end}}

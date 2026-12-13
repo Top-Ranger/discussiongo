@@ -43,13 +43,15 @@ func GetPosts(topicID string) ([]Post, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited)
+		var editedInt int64
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &editedInt)
 		if err != nil {
 			return nil, err
 		}
 		p.ID = strconv.FormatInt(intID, 10)
 		p.TopicID = strconv.FormatInt(topicInt, 10)
 		p.Time = time.Unix(timeInt, 0)
+		p.EditedTime = time.Unix(editedInt, 0)
 		posts = append(posts, p)
 	}
 	return posts, nil
@@ -73,13 +75,15 @@ func GetSinglePost(ID string) (Post, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited)
+		var editedInt int64
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &editedInt)
 		if err != nil {
 			return Post{}, err
 		}
 		p.ID = strconv.FormatInt(intID, 10)
 		p.TopicID = strconv.FormatInt(topicInt, 10)
 		p.Time = time.Unix(timeInt, 0)
+		p.EditedTime = time.Unix(editedInt, 0)
 		return p, nil
 	}
 	return Post{}, errors.New("No such post")
@@ -108,13 +112,15 @@ func GetPostsByUser(user string) ([]Post, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited)
+		var editedInt int64
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &editedInt)
 		if err != nil {
 			return nil, err
 		}
 		p.ID = strconv.FormatInt(intID, 10)
 		p.TopicID = strconv.FormatInt(topicInt, 10)
 		p.Time = time.Unix(timeInt, 0)
+		p.EditedTime = time.Unix(editedInt, 0)
 		posts = append(posts, p)
 	}
 	return posts, nil
@@ -182,7 +188,7 @@ func EditPost(topicID, ID, content string) error {
 		return errors.New(fmt.Sprintln("Can not convert ID:", err))
 	}
 
-	r, err := db.Exec("UPDATE post SET content=?, edited=1 WHERE id=? AND topic=?", content, postIntID, topicIntID)
+	r, err := db.Exec("UPDATE post SET content=?, edited=1, editedtime=? WHERE id=? AND topic=?", content, time.Now().Unix(), postIntID, topicIntID)
 	if err != nil {
 		return errors.New(fmt.Sprintln("Database error:", err))
 	}
@@ -224,7 +230,7 @@ const likePattern = ` LIKE ? ESCAPE '\'`
 
 // SearchPosts returns posts whose content matches the search term (case-insensitive substring).
 func SearchPosts(query string, limit int) ([]PostWithTopic, error) {
-	rows, err := db.Query("SELECT post.id, post.content, post.poster, post.time, post.topic, post.edited, topic.name FROM post JOIN topic ON post.topic=topic.id WHERE post.content"+likePattern+" ORDER BY post.time DESC LIMIT ?", "%"+escapeLike(query)+"%", limit)
+	rows, err := db.Query("SELECT post.id, post.content, post.poster, post.time, post.topic, post.edited, post.editedtime, topic.name FROM post JOIN topic ON post.topic=topic.id WHERE post.content"+likePattern+" ORDER BY post.time DESC LIMIT ?", "%"+escapeLike(query)+"%", limit)
 	if err != nil {
 		return nil, err
 	}
@@ -236,13 +242,15 @@ func SearchPosts(query string, limit int) ([]PostWithTopic, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &p.TopicName)
+		var editedInt int64
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &editedInt, &p.TopicName)
 		if err != nil {
 			return nil, err
 		}
 		p.ID = strconv.FormatInt(intID, 10)
 		p.TopicID = strconv.FormatInt(topicInt, 10)
 		p.Time = time.Unix(timeInt, 0)
+		p.EditedTime = time.Unix(editedInt, 0)
 		posts = append(posts, p)
 	}
 	return posts, nil
@@ -250,7 +258,7 @@ func SearchPosts(query string, limit int) ([]PostWithTopic, error) {
 
 // GetLatestPosts returns the newest posts across all topics together with their topic names.
 func GetLatestPosts(limit int) ([]PostWithTopic, error) {
-	rows, err := db.Query("SELECT post.id, post.content, post.poster, post.time, post.topic, post.edited, topic.name FROM post JOIN topic ON post.topic=topic.id ORDER BY post.time DESC LIMIT ?", limit)
+	rows, err := db.Query("SELECT post.id, post.content, post.poster, post.time, post.topic, post.edited, post.editedtime, topic.name FROM post JOIN topic ON post.topic=topic.id ORDER BY post.time DESC LIMIT ?", limit)
 	if err != nil {
 		return nil, err
 	}
@@ -262,13 +270,15 @@ func GetLatestPosts(limit int) ([]PostWithTopic, error) {
 		var timeInt int64
 		var topicInt int64
 		var intID int64
-		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &p.TopicName)
+		var editedInt int64
+		err = rows.Scan(&intID, &p.Content, &p.Poster, &timeInt, &topicInt, &p.Edited, &editedInt, &p.TopicName)
 		if err != nil {
 			return nil, err
 		}
 		p.ID = strconv.FormatInt(intID, 10)
 		p.TopicID = strconv.FormatInt(topicInt, 10)
 		p.Time = time.Unix(timeInt, 0)
+		p.EditedTime = time.Unix(editedInt, 0)
 		posts = append(posts, p)
 	}
 	return posts, nil
