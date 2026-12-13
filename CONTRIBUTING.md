@@ -27,6 +27,7 @@ If you add a table or column:
 
 - **SQLite** (`database/internal_sqlite.go`): bump the version in the `INSERT INTO meta VALUES ('version', N)` for new files, add the table/column to the fresh-install schema, and add a `case N-1:` migration block that ends with `fallthrough` into `default`. Column order matters: `SELECT *` scans rely on it, so append new columns at the end and update **every** `rows.Scan(...)` for that table (grep for `SELECT * FROM <table>`).
 - **MySQL** (`database/internal_mysql.go` + `mysql-scripts/`): bump `databaseVersion`, update `mysql-scripts/create.sql` to create the latest schema, and add a migration script `mysql-scripts/<old>-to-<new>.sql`. Keep column types compatible with the Go scan targets (`BOOL`→bool, `BIGINT UNSIGNED`→int64, `VARCHAR`/`TEXT`→string).
+  - **Important**: all packages (`database`, `accesstimes`, `authtoken`, `events`, `files`) share the same MySQL database and therefore the same `meta` table, but each has its own `databaseVersion` constant in its `internal_mysql.go`. On a version bump, update **all five constants** to the same value — otherwise startup panics with `database is X, should be Y` (SQLite is unaffected: each package uses its own `.sqlite3` file).
 - Write a throwaway migration test (old schema → `InitDB` → verify old rows readable and new tables usable), run it, then delete it.
 
 ## 3. GDPR / DSGVO export (`impressum.go`)
