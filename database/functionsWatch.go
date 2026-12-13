@@ -87,3 +87,30 @@ func GetWatchedStates(user string, topicIDs []string) ([]bool, error) {
 	}
 	return states, nil
 }
+
+// WatchState represents the watch state of a single topic for a user.
+type WatchState struct {
+	TopicID string
+	Watched bool
+}
+
+// GetWatchStatesOfUser returns all stored watch states of a user.
+func GetWatchStatesOfUser(user string) ([]WatchState, error) {
+	rows, err := db.Query("SELECT topic, watched FROM watch WHERE name=?", user)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	states := make([]WatchState, 0)
+	for rows.Next() {
+		var topicInt int64
+		var w bool
+		err = rows.Scan(&topicInt, &w)
+		if err != nil {
+			return nil, err
+		}
+		states = append(states, WatchState{TopicID: strconv.FormatInt(topicInt, 10), Watched: w})
+	}
+	return states, nil
+}

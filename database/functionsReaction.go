@@ -77,3 +77,33 @@ func GetReactions(postID, user string) (int, bool, error) {
 	}
 	return count, reacted, nil
 }
+
+// UserReaction represents a reaction a user gave to a post, with topic context.
+type UserReaction struct {
+	PostID    string
+	TopicID   string
+	TopicName string
+}
+
+// GetReactionsOfUser returns all reactions the given user gave, with topic context.
+func GetReactionsOfUser(user string) ([]UserReaction, error) {
+	rows, err := db.Query("SELECT reaction.post, post.topic, topic.name FROM reaction JOIN post ON reaction.post=post.id JOIN topic ON post.topic=topic.id WHERE reaction.name=?", user)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	reactions := make([]UserReaction, 0)
+	for rows.Next() {
+		var postInt, topicInt int64
+		var r UserReaction
+		err = rows.Scan(&postInt, &topicInt, &r.TopicName)
+		if err != nil {
+			return nil, err
+		}
+		r.PostID = strconv.FormatInt(postInt, 10)
+		r.TopicID = strconv.FormatInt(topicInt, 10)
+		reactions = append(reactions, r)
+	}
+	return reactions, nil
+}
