@@ -71,8 +71,6 @@ go test -tags sqlite ./...
 
 For feature work, write a temporary in-process test (`httptest` + `chain(router, ...)`) covering the new routes and permission denials, plus a schema migration test if the schema changed. **Delete scratch tests before committing.**
 
-## 8. Git / PR workflow
+## 8. Committing
 
-- Branch: `vibe/<short-slug>-<suffix>` (suffix from `git config --global vibe.branch-suffix`); push and open a **draft** PR with `gh pr create --draft --head <branch> --title ... --body-file ...`.
-- Stage only the files the change touched (`git add <paths>`, never `git add -A` blindly).
-- Never commit scratch tests, local databases, or real credentials.
+- Stage only the files the change touched; never commit scratch tests, local databases, or real credentials.
