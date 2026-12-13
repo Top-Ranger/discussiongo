@@ -26,7 +26,9 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 )
 
-const databaseVersion = "MySQL-2"
+// databaseVersion must match the database package and mysql-scripts/create.sql:
+// all packages share the same MySQL database and therefore the same meta table.
+const databaseVersion = "MySQL-5"
 
 // InitDB initialises the database.
 // Must be called before any other function.
