@@ -20,6 +20,7 @@ package events
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -27,13 +28,24 @@ import (
 
 // databaseVersion must match the database package and mysql-scripts/create.sql:
 // all packages share the same MySQL database and therefore the same meta table.
-const databaseVersion = "MySQL-5"
+const databaseVersion = "MySQL-6"
+
+func withUTF8mb4(config string) string {
+	if strings.Contains(config, "collation=") || strings.Contains(config, "charset=") {
+		return config
+	}
+	sep := "?"
+	if strings.Contains(config, "?") {
+		sep = "&"
+	}
+	return config + sep + "collation=utf8mb4_unicode_ci"
+}
 
 // InitDB initialises the database.
 // Must be called before any other function.
 // Config expects a DSN.
 func InitDB(config string) error {
-	newDb, err := sql.Open("mysql", config)
+	newDb, err := sql.Open("mysql", withUTF8mb4(config))
 	if err != nil {
 		return fmt.Errorf("events: can not open '[blinded]': %w", err)
 	}

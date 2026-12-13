@@ -21,6 +21,11 @@ The software will create a new user called 'SYSTEM'. You can use it for initial 
 All configuration can be found in 'config.json' and 'impressum.json'.
 All data is saved in 'database.sqlite3' and 'accesstimes.sqlite3'.
 
+When using MySQL/MariaDB, the database must use utf8mb4 (see mysql-scripts).
+The app forces a utf8mb4 connection itself; if you set charset/collation in
+the DatabaseConfig DSN, make sure it is utf8mb4, otherwise umlauts and other
+special characters will be stored and displayed incorrectly (e.g. "ß" as "ÃŸ").
+
 DiscussionGo! is licenced under Apache-2.0.
 
 ++++++++++++++++++++++++++++++++++++++++++++
