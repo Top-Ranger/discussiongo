@@ -1,0 +1,5 @@
+ALTER TABLE discussiongo.post ADD COLUMN edited BOOL DEFAULT 0;
+CREATE TABLE discussiongo.watch (name VARCHAR(600) NOT NULL, topic BIGINT UNSIGNED NOT NULL, watched BOOL NOT NULL DEFAULT 1, PRIMARY KEY (name, topic), FOREIGN KEY(name) REFERENCES discussiongo.user(name) ON UPDATE CASCADE ON DELETE CASCADE, FOREIGN KEY(topic) REFERENCES discussiongo.topic(id) ON UPDATE CASCADE ON DELETE CASCADE);
+CREATE TABLE discussiongo.reaction (post BIGINT UNSIGNED NOT NULL, name VARCHAR(600) NOT NULL, PRIMARY KEY (post, name), FOREIGN KEY(post) REFERENCES discussiongo.post(id) ON UPDATE CASCADE ON DELETE CASCADE, FOREIGN KEY(name) REFERENCES discussiongo.user(name) ON UPDATE CASCADE ON DELETE CASCADE);
+CREATE TABLE discussiongo.avatar (name VARCHAR(600) NOT NULL, data LONGBLOB, contenttype VARCHAR(600), PRIMARY KEY(name), FOREIGN KEY(name) REFERENCES discussiongo.user(name) ON UPDATE CASCADE ON DELETE CASCADE);
+UPDATE discussiongo.meta SET value='MySQL-3' WHERE mkey='version';
