@@ -12,7 +12,7 @@ CREATE TABLE discussiongo.files (id BIGINT UNSIGNED AUTO_INCREMENT, name VARCHAR
 CREATE INDEX idx_files_user ON discussiongo.files (name);
 CREATE INDEX idx_files_topic ON discussiongo.files (topic);
 CREATE TABLE discussiongo.authtoken (id VARCHAR(600) NOT NULL PRIMARY KEY, user TEXT NOT NULL, validUntil INTEGER NOT NULL);
-CREATE INDEX discussiongo.idx_authtoken_id ON authtoken (id);
+CREATE INDEX idx_authtoken_id ON discussiongo.authtoken (id);
 CREATE TABLE discussiongo.watch (name VARCHAR(600) NOT NULL, topic BIGINT UNSIGNED NOT NULL, watched BOOL NOT NULL DEFAULT 1, PRIMARY KEY (name, topic), FOREIGN KEY(name) REFERENCES user(name) ON UPDATE CASCADE ON DELETE CASCADE, FOREIGN KEY(topic) REFERENCES topic(id) ON UPDATE CASCADE ON DELETE CASCADE);
 CREATE TABLE discussiongo.reaction (post BIGINT UNSIGNED NOT NULL, name VARCHAR(600) NOT NULL, PRIMARY KEY (post, name), FOREIGN KEY(post) REFERENCES post(id) ON UPDATE CASCADE ON DELETE CASCADE, FOREIGN KEY(name) REFERENCES user(name) ON UPDATE CASCADE ON DELETE CASCADE);
 CREATE TABLE discussiongo.avatar (name VARCHAR(600) NOT NULL, data LONGBLOB, contenttype VARCHAR(600), PRIMARY KEY(name), FOREIGN KEY(name) REFERENCES user(name) ON UPDATE CASCADE ON DELETE CASCADE);
