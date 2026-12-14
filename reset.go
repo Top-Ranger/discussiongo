@@ -138,7 +138,7 @@ func requestPasswordResetHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	// name, existing or not, so limiting does not reveal anything either).
 	// Over the limit the request is silently treated as sent without
 	// creating a token or sending a mail.
-	if !passwordResetPerIP.allow(clientIP(r)) || !passwordResetPerName.allow(strings.ToLower(name)) {
+	if !passwordResetPerIP.allow(GetRealIP(r)) || !passwordResetPerName.allow(strings.ToLower(name)) {
 		returnPage(t.ResetPasswordRequestSent)
 		return
 	}
