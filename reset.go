@@ -20,6 +20,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/Top-Ranger/discussiongo/authtoken"
 	"github.com/Top-Ranger/discussiongo/database"
@@ -38,6 +39,12 @@ type templateResetData struct {
 
 var (
 	resetTemplate *template.Template
+
+	// Rate limits against unbounded reset mail sending (email bombing):
+	// per IP one request per minute with a burst of 5, per requested name
+	// one request per 10 minutes with a burst of 2.
+	passwordResetPerIP   = newKeyRateLimiter(1.0/60.0, 5)
+	passwordResetPerName = newKeyRateLimiter(1.0/600.0, 2)
 )
 
 func init() {
@@ -123,6 +130,15 @@ func requestPasswordResetHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	name := q.Get("name")
 	// Do not reveal whether the user exists or has an email address.
 	if name == "" || !emailConfigured() {
+		returnPage(t.ResetPasswordRequestSent)
+		return
+	}
+
+	// Rate limit per requesting IP and per requested name (counted for any
+	// name, existing or not, so limiting does not reveal anything either).
+	// Over the limit the request is silently treated as sent without
+	// creating a token or sending a mail.
+	if !passwordResetPerIP.allow(GetRealIP(r)) || !passwordResetPerName.allow(strings.ToLower(name)) {
 		returnPage(t.ResetPasswordRequestSent)
 		return
 	}

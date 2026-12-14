@@ -220,13 +220,15 @@ func CountPostsSince(topicID string, since time.Time) (int, error) {
 	return count, nil
 }
 
-// escapeLike escapes the LIKE wildcards in a search term.
+// escapeLike escapes the LIKE wildcards and the escape character in a search term.
+// The escape character is '|' (see likePattern) because it is portable across
+// MySQL, MariaDB (regardless of NO_BACKSLASH_ESCAPES) and SQLite, unlike '\'.
 func escapeLike(s string) string {
-	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	r := strings.NewReplacer(`|`, `||`, `%`, `|%`, `_`, `|_`)
 	return r.Replace(s)
 }
 
-const likePattern = ` LIKE ?`
+const likePattern = ` LIKE ? ESCAPE '|'`
 
 // SearchPosts returns posts whose content matches the search term (case-insensitive substring).
 func SearchPosts(query string, limit int) ([]PostWithTopic, error) {

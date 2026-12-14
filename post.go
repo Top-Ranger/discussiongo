@@ -100,6 +100,10 @@ var (
 	postTemplate  *template.Template
 	policy        *bluemonday.Policy
 	mentionRegexp = regexp.MustCompile(`@([A-Za-z0-9_.\-]+)`)
+
+	// Per-user rate limit for the markdown preview endpoint (5 requests per
+	// second, burst 5) so it cannot be used to burn CPU and memory.
+	formattedPostPerUser = newKeyRateLimiter(5, 5)
 )
 
 func init() {
@@ -550,6 +554,13 @@ func reactPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func getFormattedPostHandleFunc(rw http.ResponseWriter, r *http.Request) {
+	_, user := authFromContext(r.Context())
+
+	if !formattedPostPerUser.allow(user) {
+		rw.WriteHeader(http.StatusTooManyRequests)
+		return
+	}
+
 	err := r.ParseMultipartForm(10000000) // 10 MB
 	if err != nil {
 		rw.WriteHeader(http.StatusBadRequest)
