@@ -12,16 +12,50 @@
 -- used in a foreign key (ERROR 1833), and re-added afterwards.
 SET FOREIGN_KEY_CHECKS=0;
 
+USE discussiongo;
+
 ALTER DATABASE discussiongo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-ALTER TABLE discussiongo.post DROP FOREIGN KEY post_ibfk_1;
-ALTER TABLE discussiongo.invitations DROP FOREIGN KEY invitations_ibfk_1;
-ALTER TABLE discussiongo.times DROP FOREIGN KEY times_ibfk_1, DROP FOREIGN KEY times_ibfk_2;
-ALTER TABLE discussiongo.files DROP FOREIGN KEY files_ibfk_1;
-ALTER TABLE discussiongo.watch DROP FOREIGN KEY watch_ibfk_1, DROP FOREIGN KEY watch_ibfk_2;
-ALTER TABLE discussiongo.reaction DROP FOREIGN KEY reaction_ibfk_1, DROP FOREIGN KEY reaction_ibfk_2;
-ALTER TABLE discussiongo.avatar DROP FOREIGN KEY avatar_ibfk_1;
-ALTER TABLE discussiongo.passwordreset DROP FOREIGN KEY passwordreset_ibfk_1;
+-- If a previous run stopped midway, text columns may be stuck as
+-- VARBINARY/LONGBLOB. Convert those back to a latin1 text type first
+-- (byte-preserving); the real BLOB columns (events/files/avatar .data) are
+-- left alone.
+DELIMITER //
+DROP PROCEDURE IF EXISTS discussiongo_unstick_binary;
+CREATE PROCEDURE discussiongo_unstick_binary()
+BEGIN
+	DECLARE done INT DEFAULT 0;
+	DECLARE t VARCHAR(64); DECLARE c VARCHAR(64); DECLARE dt VARCHAR(32); DECLARE len BIGINT;
+	DECLARE cur CURSOR FOR
+		SELECT table_name, column_name, data_type, character_maximum_length
+		FROM information_schema.columns
+		WHERE table_schema='discussiongo' AND data_type IN ('varbinary','blob','longblob')
+		  AND NOT (table_name IN ('events','files','avatar') AND column_name='data');
+	DECLARE CONTINUE HANDLER FOR NOT FOUND SET done=1;
+	OPEN cur;
+	lcur: LOOP
+		FETCH cur INTO t, c, dt, len;
+		IF done THEN LEAVE lcur; END IF;
+		SET @s = CONCAT('ALTER TABLE `discussiongo`.`', t, '` MODIFY `', c, '` ',
+			CASE dt WHEN 'varbinary' THEN CONCAT('VARCHAR(', len, ') CHARACTER SET latin1')
+			        WHEN 'blob' THEN 'TEXT CHARACTER SET latin1'
+			        ELSE 'LONGTEXT CHARACTER SET latin1' END);
+		PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+	END LOOP;
+	CLOSE cur;
+END//
+DELIMITER ;
+CALL discussiongo_unstick_binary();
+DROP PROCEDURE discussiongo_unstick_binary;
+
+ALTER TABLE discussiongo.post DROP FOREIGN KEY IF EXISTS post_ibfk_1;
+ALTER TABLE discussiongo.invitations DROP FOREIGN KEY IF EXISTS invitations_ibfk_1;
+ALTER TABLE discussiongo.times DROP FOREIGN KEY IF EXISTS times_ibfk_1, DROP FOREIGN KEY IF EXISTS times_ibfk_2;
+ALTER TABLE discussiongo.files DROP FOREIGN KEY IF EXISTS files_ibfk_1;
+ALTER TABLE discussiongo.watch DROP FOREIGN KEY IF EXISTS watch_ibfk_1, DROP FOREIGN KEY IF EXISTS watch_ibfk_2;
+ALTER TABLE discussiongo.reaction DROP FOREIGN KEY IF EXISTS reaction_ibfk_1, DROP FOREIGN KEY IF EXISTS reaction_ibfk_2;
+ALTER TABLE discussiongo.avatar DROP FOREIGN KEY IF EXISTS avatar_ibfk_1;
+ALTER TABLE discussiongo.passwordreset DROP FOREIGN KEY IF EXISTS passwordreset_ibfk_1;
 
 -- Step 1: latin1 -> utf8mb4 (always succeeds)
 ALTER TABLE discussiongo.user MODIFY name VARCHAR(600) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL, MODIFY salt VARCHAR(600) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, MODIFY encodedpasswort VARCHAR(600) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, MODIFY comment LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, MODIFY invitedby VARCHAR(600) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, MODIFY email VARCHAR(600) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
