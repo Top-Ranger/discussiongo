@@ -29,6 +29,10 @@
   <div class="flex-container">
 
     <div class="flex-item">
+      <h1><a href="{{.ServerPath}}/">{{.Translation.Back}}</a></h1>
+    </div>
+
+    <div class="flex-item">
       <h1>{{.Translation.Search}}</h1>
       <form action="{{.ServerPath}}/search.html" method="GET">
         <p><input type="search" name="q" value="{{.Query}}" placeholder="{{.Translation.SearchPlaceholder}}" maxlength="200" autocomplete="off" style="width: 100%; font-size: large; padding: 0.5em; box-sizing: border-box;"></p>
