@@ -17,8 +17,10 @@ package database
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/base32"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
@@ -28,6 +30,15 @@ import (
 const passwordResetTokenDuration = time.Hour
 
 // CreatePasswordResetToken creates a single-use password reset token for a user and returns it.
+// hashResetToken hashes a reset token for storage. Only the hash is kept in
+// the database, so a leaked storage or backup cannot be used to take over
+// accounts. Raw tokens are only ever in memory, in the mail and in the URL
+// the user clicks.
+func hashResetToken(token string) string {
+	h := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(h[:])
+}
+
 func CreatePasswordResetToken(user string) (string, error) {
 	b := make([]byte, 32)
 	_, err := rand.Read(b)
@@ -37,7 +48,7 @@ func CreatePasswordResetToken(user string) (string, error) {
 	token := base32.StdEncoding.EncodeToString(b)
 	expires := time.Now().Add(passwordResetTokenDuration).Unix()
 
-	r, err := db.Exec("UPDATE passwordreset SET token=?, expires=? WHERE name=?", token, expires, user)
+	r, err := db.Exec("UPDATE passwordreset SET token=?, expires=? WHERE name=?", hashResetToken(token), expires, user)
 	if err != nil {
 		return "", errors.New(fmt.Sprintln("Database error:", err))
 	}
@@ -46,9 +57,15 @@ func CreatePasswordResetToken(user string) (string, error) {
 		return "", errors.New(fmt.Sprintln("Database count error:", err))
 	}
 	if count == 0 {
-		_, err = db.Exec("INSERT INTO passwordreset (name, token, expires) VALUES (?, ?, ?)", user, token, expires)
+		_, err = db.Exec("INSERT INTO passwordreset (name, token, expires) VALUES (?, ?, ?)", user, hashResetToken(token), expires)
 		if err != nil {
-			return "", errors.New(fmt.Sprintln("Database error:", err))
+			// A concurrent request may have inserted the row between the
+			// UPDATE and the INSERT. Retry the UPDATE so exactly one of the
+			// two requests wins and both send a working token.
+			_, err = db.Exec("UPDATE passwordreset SET token=?, expires=? WHERE name=?", hashResetToken(token), expires, user)
+			if err != nil {
+				return "", errors.New(fmt.Sprintln("Database error:", err))
+			}
 		}
 	}
 	return token, nil
@@ -56,7 +73,7 @@ func CreatePasswordResetToken(user string) (string, error) {
 
 // GetPasswordResetUser returns the user name for a valid (existing, unexpired) reset token.
 func GetPasswordResetUser(token string) (string, error) {
-	row := db.QueryRow("SELECT name, expires FROM passwordreset WHERE token=?", token)
+	row := db.QueryRow("SELECT name, expires FROM passwordreset WHERE token=?", hashResetToken(token))
 	var name string
 	var expires int64
 	err := row.Scan(&name, &expires)
@@ -74,7 +91,7 @@ func GetPasswordResetUser(token string) (string, error) {
 
 // DeletePasswordResetToken removes a reset token (single use).
 func DeletePasswordResetToken(token string) error {
-	_, err := db.Exec("DELETE FROM passwordreset WHERE token=?", token)
+	_, err := db.Exec("DELETE FROM passwordreset WHERE token=?", hashResetToken(token))
 	if err != nil {
 		return errors.New(fmt.Sprintln("Database error:", err))
 	}

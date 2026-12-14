@@ -20,6 +20,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"net/mail"
 	"regexp"
 	"strings"
 	"time"
@@ -553,6 +554,7 @@ func userDeleteSessionHandleFunc(rw http.ResponseWriter, r *http.Request) {
 }
 
 func userEmailSettingsHandleFunc(rw http.ResponseWriter, r *http.Request) {
+	t := GetDefaultTranslation()
 	_, user := authFromContext(r.Context())
 
 	err := r.ParseForm()
@@ -565,6 +567,17 @@ func userEmailSettingsHandleFunc(rw http.ResponseWriter, r *http.Request) {
 	q := r.Form
 	email := strings.TrimSpace(q.Get("email"))
 	enabled := q.Get("emailnotifications") == "1"
+
+	// An empty address disables email delivery; anything else must be a
+	// single valid address, so a typo cannot silently disable notifications
+	// and the password reset channel.
+	if email != "" {
+		if _, err := mail.ParseAddress(email); err != nil {
+			rw.WriteHeader(http.StatusBadRequest)
+			rw.Write([]byte(t.EmailInvalid))
+			return
+		}
+	}
 
 	err = database.SetEmail(user, email)
 	if err != nil {

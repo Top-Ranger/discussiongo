@@ -146,5 +146,6 @@
     "EmailSettings": "E-Mail",
     "EmailAddress": "E-Mail-Adresse",
     "EmailNotificationsLabel": "E-Mail-Benachrichtigungen für explizit beobachtete Themen senden",
+    "EmailInvalid": "Die E-Mail-Adresse ist ungültig.",
     "ResetPasswordTitle": "Passwort zurücksetzen"
 }

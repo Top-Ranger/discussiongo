@@ -175,6 +175,7 @@ type Translation struct {
 	EmailSettings                  string
 	EmailAddress                   string
 	EmailNotificationsLabel        string
+	EmailInvalid                   string
 }
 
 const defaultLanguage = "de"

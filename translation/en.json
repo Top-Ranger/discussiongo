@@ -146,5 +146,6 @@
     "EmailSettings": "Email",
     "EmailAddress": "Email address",
     "EmailNotificationsLabel": "Send email notifications for explicitly watched topics",
+    "EmailInvalid": "The email address is invalid.",
     "ResetPasswordTitle": "Reset password"
 }
