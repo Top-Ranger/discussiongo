@@ -226,7 +226,7 @@ func escapeLike(s string) string {
 	return r.Replace(s)
 }
 
-const likePattern = ` LIKE ? ESCAPE '\'`
+const likePattern = ` LIKE ?`
 
 // SearchPosts returns posts whose content matches the search term (case-insensitive substring).
 func SearchPosts(query string, limit int) ([]PostWithTopic, error) {

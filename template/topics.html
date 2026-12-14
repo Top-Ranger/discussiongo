@@ -45,7 +45,7 @@
       <p class="showUpdateAvailable" hidden>{{.Translation.NewPostTopicReloadMessage}}</p>
 
       <form action="{{.ServerPath}}/search.html" method="GET">
-        <p><input type="search" name="q" placeholder="{{.Translation.SearchPlaceholder}}" maxlength="200"></p>
+        <p><input type="search" name="q" placeholder="{{.Translation.SearchPlaceholder}}" maxlength="200" autocomplete="off" style="width: 100%; font-size: large; padding: 0.5em; box-sizing: border-box;"></p>
         <p><input type="submit" value="{{.Translation.Search}}"></p>
       </form>
       <p><a href="{{.ServerPath}}/feed.xml">{{.Translation.Feed}}</a></p>
