@@ -113,15 +113,16 @@ func wrapBase64(s string) string {
 	return b.String()
 }
 
-// randomMessageID generates a message id for the Date/Message-ID headers.
-func randomMessageID() (string, error) {
-	b := make([]byte, 12)
-	_, err := rand.Read(b)
-	if err != nil {
+// GetMailMessageID returns a valid email message-id which is with the highest
+// probability globally unique. It can fail, in that case the returned string
+// is empty. The domain part is a fixed namespace: it must be a syntactically
+// valid domain, not the (possibly arbitrary) configured SMTP host.
+func GetMailMessageID() (string, error) {
+	rnd := make([]byte, 12)
+	if _, err := rand.Read(rnd); err != nil {
 		return "", err
 	}
-	// hex keeps the id valid dot-atom text; base64 could contain '/', '+' and '='.
-	return fmt.Sprintf("<%d.%s@%s>", time.Now().Unix(), hex.EncodeToString(b), config.SMTPHost), nil
+	return "<" + time.Now().Format("2006.01.02.15.04.05") + "." + hex.EncodeToString(rnd) + "@discussiongo>", nil
 }
 
 // sendEmail sends a plain text email with the configured subject prefix.
@@ -161,7 +162,7 @@ func sendEmail(to, subject, body string) error {
 	if err != nil {
 		return err
 	}
-	messageID, err := randomMessageID()
+	messageID, err := GetMailMessageID()
 	if err != nil {
 		return err
 	}
