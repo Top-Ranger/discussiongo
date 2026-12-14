@@ -19,6 +19,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -119,7 +120,8 @@ func randomMessageID() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("<%d.%s@%s>", time.Now().Unix(), base64.StdEncoding.EncodeToString(b), config.SMTPHost), nil
+	// hex keeps the id valid dot-atom text; base64 could contain '/', '+' and '='.
+	return fmt.Sprintf("<%d.%s@%s>", time.Now().Unix(), hex.EncodeToString(b), config.SMTPHost), nil
 }
 
 // sendEmail sends a plain text email with the configured subject prefix.

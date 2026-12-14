@@ -69,15 +69,18 @@ func (k *keyRateLimiter) allow(key string) bool {
 }
 
 // clientIP returns the address a request came from. Behind the trusted reverse
-// proxy the first X-Forwarded-For entry is the original client, otherwise the
-// direct peer address is used.
+// proxy the last X-Forwarded-For entry is the one recorded by the proxy: a
+// client may spoof its own X-Forwarded-For header, and an appending proxy
+// leaves the spoofed value first, so the first entry must never be trusted.
+// Without the header the direct peer address is used.
 func clientIP(r *http.Request) string {
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
-		if i := strings.Index(forwarded, ","); i >= 0 {
-			forwarded = forwarded[:i]
-		}
-		if ip := strings.TrimSpace(forwarded); ip != "" {
-			return ip
+	forwarded := r.Header.Get("X-Forwarded-For")
+	if forwarded != "" {
+		parts := strings.Split(forwarded, ",")
+		for i := len(parts) - 1; i >= 0; i-- {
+			if ip := strings.TrimSpace(parts[i]); ip != "" {
+				return ip
+			}
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
