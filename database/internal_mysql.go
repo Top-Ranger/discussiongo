@@ -43,11 +43,22 @@ func withUTF8mb4(config string) string {
 	return config + sep + "collation=utf8mb4_unicode_ci"
 }
 
+func withClientFoundRows(config string) string {
+	if strings.Contains(config, "clientFoundRows=") {
+		return config
+	}
+	sep := "?"
+	if strings.Contains(config, "?") {
+		sep = "&"
+	}
+	return config + sep + "clientFoundRows=true"
+}
+
 // InitDB initialises the database.
 // Must be called before any other function.
 // Config expects a DSN.
 func InitDB(config string) error {
-	newDb, err := sql.Open("mysql", withUTF8mb4(config))
+	newDb, err := sql.Open("mysql", withClientFoundRows(withUTF8mb4(config)))
 	if err != nil {
 		return fmt.Errorf("database: can not open '[blinded]': %w", err)
 	}
